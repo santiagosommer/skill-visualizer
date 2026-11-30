@@ -50,7 +50,7 @@ Source files remain authoritative. Changes made in another editor are detected b
 
 The app stores its metadata, saved revisions, and retired files in `.data/`. Back up this directory to keep your categories, favorites, history, and retired skills. Do not delete it to reset a filter. App data is excluded from Git.
 
-History keeps up to 100 previous versions per file. The text editor accepts UTF-8 files up to 2 MB. Copies are limited to 40 MB and 1500 entries. Discovery has depth and entry limits; the interface reports when a scan reaches a limit.
+History keeps up to 100 previous versions per file. The text editor accepts UTF-8 files up to 2 MB. Copies are limited to 40 MB and 1500 entries. Discovery has no fixed folder-depth limit. Each scan root has an 8000-entry limit; the interface reports when a scan reaches it. Dependency and generated folders are skipped.
 
 Plugin caches, system skills, and synced skills are treated as read-only. A file in a plugin cache does not prove that the plugin is enabled. Likewise, the instruction map shows discovered files and scopes. It does not prove what an existing agent session loaded. Client versions and settings can affect discovery.
 
@@ -70,19 +70,54 @@ For an isolated manual test, point the app at a fixture home and a separate data
 SKILL_VISUALIZER_HOME=/path/to/fixture-home SKILL_VISUALIZER_DATA=/path/to/test-data PORT=4318 npm start
 ```
 
-## Structure
+## Architecture
+
+`createLibrary` owns skill maintenance. HTTP and the browser consume its operations. Its ports are injected objects, not base classes or a dependency injection framework.
+
+The diagram shows code dependencies. Adapters implement the ports consumed by the application.
 
 ```mermaid
-flowchart LR
-    UI[Browser interface] --> HTTP[Local HTTP server]
-    HTTP --> Store[File store]
-    Store --> Sources[Skills and instruction files]
-    Store --> State[Metadata, revisions and retired files]
+flowchart TD
+    Server[server.js: startup] --> Store[lib/store.js: composition]
+    Server --> HTTP[HTTP adapter]
+    Store --> Library[Application: createLibrary]
+    Store --> Adapters[Filesystem adapters]
+    HTTP --> Contract[Library operations]
+    Library --> Policy[Domain policies]
+    Adapters --> Policy
 ```
 
-- `public/` contains the interface.
-- `server.js` handles local HTTP requests and session checks.
-- `lib/store.js` discovers files and applies filesystem changes.
-- `test/` contains isolated verification.
+| Owner | Responsibility | Limits |
+| --- | --- | --- |
+| `server.js`, `lib/store.js` | Read configuration. Create and connect implementations. Start the loopback server. | No maintenance rules or HTTP routing. |
+| `lib/application/library.js` | Authorize maintenance operations. Serialize writes. Check versions. Save history. Commit metadata, projects and archives. | No filesystem, HTTP, environment or adapter imports. |
+| `lib/domain/skills.js` | Parse skill fields. Validate content and metadata. Determine source access. Compare skills. Prepare skill text. | Pure functions. No I/O or mutable shared state. |
+| `lib/adapters/discovery.js` | Scan configured sources. Resolve and group originals. Report inaccessible paths and scan limits. | Reads files and the supplied state snapshot. Does not mutate sources. |
+| `lib/adapters/workspace.js` | Read and replace source files. Install, copy, retire and restore folders. Resolve project and instruction destinations. | Enforces physical path boundaries, exclusive creation and rollback. Does not own metadata or history rules. |
+| `lib/adapters/local-data.js` | Read and atomically persist app state and revisions. | Does not decide which changes are allowed. |
+| `lib/adapters/http.js` | Route requests. Check host, origin and session token. Serve public assets. Encode errors. | Receives the library. Does not construct it. |
+| `public/app.js` | Coordinate navigation, selection, editing, review, dialogs and focus. | Uses the HTTP API. Source permissions remain enforced on the server. |
+| `public/render-content.js` | Render escaped Markdown and review differences. | Pure text functions. No DOM or network access. |
 
-The server rejects foreign origins and unexpected hosts. Writes require a session token. The store limits file access to discovered records and their supported files.
+`filesystem.js` contains shared filesystem primitives. `source-roots.js` defines the supported source locations. They are adapter details.
+
+The application depends on these ports:
+
+- `discovery.scan(state)` returns skills, instructions, projects, public archive records and warnings.
+- `workspace` reads and replaces discovered files, lists supporting files, installs and archives skill folders, and resolves project and instruction destinations.
+- `localData` loads and saves state, and reads and writes revision lists.
+- `newId()` and `now()` supply revision and archive identifiers and timestamps.
+
+`installSkill`, `retireSkill` and `restoreSkill` accept a commit callback. The filesystem adapter calls it after the source changes are ready. If persistence fails, the adapter reverses those source changes. The application publishes new state in memory only after persistence succeeds. This provides rollback for handled errors. It is not a crash recovery journal.
+
+A save checks the current version, persists a revision, and asks the workspace adapter to replace the file. The adapter rechecks the target and version before an atomic rename. A conflict leaves the draft with the browser. A history write failure prevents the source replacement.
+
+Add maintenance rules to the application or domain. Change path handling in the adapters. An alternate source implementation must satisfy the same ports, including path safety and rollback. Keep editor lifecycle and focus coordination in the browser owner. Do not split it into modules that only forward calls.
+
+The existing `error.status` field is retained for compatibility with the API and store consumers. It is a transport-shaped error convention, not a fully independent domain error model. See [API.md](API.md) for the public contract.
+
+## Verification scope
+
+`npm test` covers application rules with in-memory ports, real filesystem adapters with temporary homes, HTTP security, and the create/edit/conflict/history/retire/restore workflow. Failure injection checks rollback when metadata persistence fails. A dependency test prevents application and domain imports from reaching infrastructure. Rendering tests check that user text is escaped.
+
+Automated tests do not verify visual layout or keyboard focus in a real browser. Use `npm run demo` for those checks. Do not claim a new browser check based on previous test reports. The suite does not invoke skills in Codex or Claude, inspect their loaded instructions, simulate abrupt process termination, or measure clinical effectiveness.

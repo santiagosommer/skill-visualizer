@@ -261,3 +261,68 @@ test('restore refuses a changed parent symlink target', async t => {
   assert.equal((await store.overview()).archives.length, 1);
   assert.deepEqual(await fs.readdir(other), []);
 });
+
+
+test('project discovery reaches skills and instructions beyond eighteen folders', async t => {
+  const { store, homeDir } = await setup(t);
+  const projectPath = path.join(homeDir, 'deep-project');
+  const nested = path.join(projectPath, ...Array.from({ length: 24 }, (_, i) => `level-${i}`));
+  const skillPath = path.join(nested, '.agents/skills/deep-review/SKILL.md');
+  await write(skillPath, fixture('deep-review'));
+  await write(path.join(nested, 'AGENTS.md'), '# Deep instructions');
+  await fs.symlink(projectPath, path.join(nested, '.agents/skills/cycle'));
+  const project = await store.addProject({ path: projectPath });
+  const overview = await store.overview();
+  const skill = overview.skills.find(item => item.name === 'deep-review');
+  assert.ok(skill);
+  assert.equal(skill.projectId, project.id);
+  assert.equal(skill.writable, true);
+  assert.ok(overview.instructions.some(item => item.path === path.join(nested, 'AGENTS.md')));
+  assert.deepEqual(overview.warnings, []);
+  const current = await store.readFile(skill.id, 'SKILL.md');
+  await store.saveFile({ id: skill.id, file: 'SKILL.md', version: current.version, content: current.content + '\nDeep edit.\n' });
+  assert.match(await fs.readFile(skillPath, 'utf8'), /Deep edit/);
+});
+
+test('retirement rolls back original files and aliases when state persistence fails', async t => {
+  const { store, homeDir, dataDir } = await setup(t);
+  const { id } = await create(store);
+  await fs.mkdir(path.join(dataDir, 'state.json'));
+  await assert.rejects(store.retireSkill({ id }));
+  const overview = await store.overview();
+  assert.equal(overview.skills.length, 1);
+  assert.equal(overview.archives.length, 0);
+  assert.equal(overview.skills[0].locations.length, 2);
+  assert.equal((await fs.lstat(path.join(homeDir, '.claude/skills/review-code'))).isSymbolicLink(), true);
+  await fs.rmdir(path.join(dataDir, 'state.json'));
+  assert.ok((await store.retireSkill({ id })).id);
+});
+
+test('restore rolls back to the archive when state persistence fails', async t => {
+  const { store, homeDir, dataDir } = await setup(t);
+  const { id } = await create(store);
+  const archive = await store.retireSkill({ id });
+  await fs.unlink(path.join(dataDir, 'state.json'));
+  await fs.mkdir(path.join(dataDir, 'state.json'));
+  await assert.rejects(store.restoreSkill({ archiveId: archive.id }));
+  const overview = await store.overview();
+  assert.equal(overview.skills.length, 0);
+  assert.equal(overview.archives.length, 1);
+  await assert.rejects(fs.lstat(path.join(homeDir, '.claude/skills/review-code')), { code: 'ENOENT' });
+  await fs.rmdir(path.join(dataDir, 'state.json'));
+  assert.deepEqual(await store.restoreSkill({ archiveId: archive.id }), { id });
+});
+
+test('copy removes installed files and aliases when provenance persistence fails', async t => {
+  const { store, homeDir, dataDir } = await setup(t);
+  const { id } = await create(store);
+  await fs.mkdir(path.join(dataDir, 'state.json'));
+  await assert.rejects(store.copySkill({ id, name: 'failed-copy', target: 'shared' }));
+  for (const relative of ['.agents/skills/failed-copy', '.claude/skills/failed-copy']) {
+    await assert.rejects(fs.lstat(path.join(homeDir, relative)), { code: 'ENOENT' });
+  }
+  assert.equal((await store.overview()).skills.length, 1);
+  await fs.rmdir(path.join(dataDir, 'state.json'));
+  const copied = await store.copySkill({ id, name: 'failed-copy', target: 'shared' });
+  assert.equal((await store.detail(copied.id)).item.copiedFrom.name, 'review-code');
+});

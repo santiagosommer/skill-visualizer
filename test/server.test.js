@@ -36,3 +36,12 @@ test('does not expose application state or server sources', async t => {
   const app = await setup(t);
   for (const pathname of ['/.data/state.json', '/server.js', '/%2e%2e%2fserver.js', '/package.json']) assert.equal((await fetch(app.url + pathname)).status, 404);
 });
+
+test('serves the extracted browser module under the existing security policy', async t => {
+  const app = await setup(t);
+  const response = await fetch(app.url + '/render-content.js');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /javascript/);
+  assert.match(response.headers.get('content-security-policy'), /script-src 'self'/);
+  assert.match(await response.text(), /export function markdown/);
+});

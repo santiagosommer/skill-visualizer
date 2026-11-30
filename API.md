@@ -1,0 +1,60 @@
+# Local API
+
+The API is internal to this local app. It returns JSON. IDs and versions are opaque. The app never executes file content.
+
+GET `/api/session` returns `{token}`. POST requests require `Content-Type: application/json` and the token in `x-session-token`. The server rejects unexpected hosts, foreign origins and cross-site requests.
+
+## Reads
+
+| Endpoint | Query | Result |
+| --- | --- | --- |
+| `/api/overview` | None | `{skills, instructions, projects, archives, warnings}` |
+| `/api/detail` | `id` | `{item, files, similarities}` |
+| `/api/file` | `id`, `file` | `{content, version, path}` |
+| `/api/history` | `id`, `file` | `{revisions}` |
+
+`file` defaults to `SKILL.md`. Instruction callers must use a known basename. Supporting files are relative to the skill folder.
+
+## Mutations
+
+| Endpoint | JSON input | Result |
+| --- | --- | --- |
+| `/api/save` | `{id, file, content, version}` | `{content, version, path}` |
+| `/api/metadata` | `{id, category?, tags?, favorite?}` | `{ok: true}` |
+| `/api/create-skill` | `{name, description, body, target?}` | `{id}` |
+| `/api/copy-skill` | `{id, name, target?}` | `{id}` |
+| `/api/retire` | `{id}` | `{id: archiveId}` |
+| `/api/restore-skill` | `{archiveId}` | `{id: skillId}` |
+| `/api/restore-file` | `{id, file, revision, version}` | `{content, version, path}` |
+| `/api/projects` | `{path}` | Project |
+| `/api/create-instruction` | `{scope, client, projectId?, directory?, content}` | `{id}` |
+
+`target` is `shared`, `codex` or `claude`. It defaults to `shared`. Shared creation uses one original in `~/.agents/skills` and a directory link in `~/.claude/skills`.
+
+Instruction `scope` is `global` or `project`. `client` is `codex` or `claude`. `directory` is relative to the registered project root and must already exist. Global files use `~/.codex/AGENTS.md` or `~/.claude/CLAUDE.md`. Project files use `AGENTS.md` or `CLAUDE.md`. Creation never overwrites an existing file.
+
+## Records
+
+A skill includes `id`, `kind`, `name`, `description`, `path`, `source`, `scope`, `writable`, `locations`, `projectIds`, `category`, `tags`, `favorite`, `content` and `hash`. `projectId` identifies its initial project when present. Scope is `personal`, `project`, `plugin` or `system`. A personal copy can include `copiedFrom: {name, path, source, copiedAt}`.
+
+An instruction includes `id`, `kind`, `name`, `path`, `source`, `scope`, `writable`, `locations`, `projectIds`, `client` and `imports`. Scope is `global`, `project` or `system`. `projectId` can also be present.
+
+A project contains `{id, name, path}`. A public archive contains `{id, skillId, name, originalPath, originalParent, retiredAt, locations}`. Internal archive directory and alias records are not returned.
+
+A supporting file contains `{path, size}`. A similarity contains `{id, name, reason, score}`. A revision contains `{id, createdAt, content}`.
+
+## Errors and invariants
+
+Errors return `{error, code?}` with an HTTP error status. An external edit causes status 409 and code `CONFLICT`. When available, `current: {content, version, path}` lets the browser compare the latest content with the draft. A conflict detected during replacement can omit `current`; reload the file before retrying.
+
+The library groups locations by realpath. Managed sources remain read-only through aliases. Copies are separate skills. Project edits affect original repository files without commits. Instruction discovery is a file map, not proof of what an agent session loaded.
+
+The browser must review a draft before saving. The server enforces source permissions, file boundaries and version checks independently of the browser.
+
+## JavaScript entry points
+
+`await createStore({homeDir, dataDir})` from `lib/store.js` composes local adapters and returns the library operations. Existing consumers can continue to use this entry point. `await createLibrary({discovery, workspace, localData, newId, now})` from `lib/application/library.js` accepts injected ports for isolated application tests.
+
+The returned operations are `overview()`, `detail(id)`, `readFile(id, file)`, `history(id, file)`, `saveFile(payload)`, `metadata(payload)`, `createSkill(payload)`, `copySkill(payload)`, `retireSkill(payload)`, `restoreSkill(payload)`, `restoreFile(payload)`, `addProject(payload)` and `createInstruction(payload)`.
+
+`await createApp({homeDir?, dataDir?, store?})` from `server.js` returns an unbound Node HTTP server. Tests can inject a library through `store`. The command-line entry point binds only to `127.0.0.1`.

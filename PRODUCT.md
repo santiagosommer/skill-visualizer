@@ -1,9 +1,5 @@
 # Product
 
-## Register
-
-product
-
 ## Users
 
 A developer managing personal skills across Codex and Claude on one Mac.
