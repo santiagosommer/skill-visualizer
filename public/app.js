@@ -1,0 +1,1411 @@
+const $ = (query, root = document) => root.querySelector(query);
+const esc = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (char) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        char
+      ],
+  );
+const icons = {
+  library: '<path d="M4 4h5v16H4zm11 0h5v16h-5zM10 5l4-1 4 15-4 1"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  refresh:
+    '<path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-2l2 3M4 16l2 3a7 7 0 0 0 12-2"/>',
+  folder: '<path d="M3 7V5h6l2 2h10v13H3z"/>',
+  file: '<path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/>',
+  archive: '<path d="M3 4h18v5H3zM5 9v11h14V9M9 13h6"/>',
+  layers: '<path d="m12 3 10 5-10 5L2 8zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  star: '<path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.8 9.7l6.4-.9z"/>',
+  back: '<path d="m14 5-7 7 7 7M7 12h14"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+};
+const icon = (name) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.file}</svg>`;
+const scopeName = (scope) =>
+  ({
+    personal: "Personal",
+    project: "Project",
+    plugin: "Plugin",
+    system: "System",
+    global: "Global",
+  })[scope] || scope;
+const shortPath = (value) =>
+  String(value || "")
+    .replace(/^\/Users\/[^/]+\//, "~/")
+    .replace(/^\/home\/[^/]+\//, "~/");
+const date = (value) =>
+  new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+const state = {
+  data: null,
+  section: "personal",
+  filter: "all",
+  query: "",
+  source: "",
+  category: "",
+  tag: "",
+  projectId: "",
+  mapDirectory: "",
+  selected: null,
+  detail: null,
+  file: "",
+  loaded: null,
+  draft: "",
+  editing: false,
+  tab: "content",
+  history: [],
+  loading: false,
+  token: "",
+  request: 0,
+  filtersOpen: false,
+  listScroll: 0,
+  lastSelected: null,
+  listWindowScroll: 0,
+};
+const dialog = $("#dialog");
+let toastTimer;
+let dialogAction = null;
+let dialogContext = null;
+let dialogInvoker = null;
+let actionInvoker = null;
+
+async function api(path, payload) {
+  const options =
+    payload === undefined
+      ? {}
+      : {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-session-token": state.token,
+          },
+          body: JSON.stringify(payload),
+        };
+  const response = await fetch(`/api/${path}`, options);
+  const result = await response.json();
+  if (!response.ok) {
+    const error = new Error(
+      result.error || "The operation could not be completed.",
+    );
+    Object.assign(error, result, { status: response.status });
+    throw error;
+  }
+  return result;
+}
+
+function notify(message, error = false) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.className = error ? "error" : "";
+  toast.hidden = false;
+  $("#announcer").textContent = message;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(
+    () => {
+      toast.hidden = true;
+    },
+    error ? 7000 : 4000,
+  );
+}
+
+function dirty() {
+  return state.editing && state.loaded && state.draft !== state.loaded.content;
+}
+function metadataDirty() {
+  const form = $("#metadata-form");
+  const item = state.detail?.item;
+  if (!form || !item) return false;
+  return (
+    form.elements.category.value.trim() !== (item.category || "") ||
+    form.elements.tags.value
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean)
+      .join(",") !== (item.tags || []).join(",") ||
+    form.elements.favorite.checked !== !!item.favorite
+  );
+}
+
+function canLeave() {
+  return (
+    (!dirty() && !metadataDirty()) ||
+    window.confirm("You have unsaved changes. Discard them and continue?")
+  );
+}
+function skillItem(item) {
+  return item && Object.hasOwn(item, "description");
+}
+
+function itemSource(item) {
+  return skillItem(item) ? item.source : item.client || item.source;
+}
+
+function copiedSource(origin) {
+  const sourcePath = String(origin.path || "").replaceAll("\\", "/");
+  if (
+    origin.source === "Compartida" &&
+    /\/\.agents\/skills\//.test(sourcePath)
+  ) {
+    return "Shared";
+  }
+  if (/\/\.(codex|claude)\/plugins\/cache\//.test(sourcePath)) {
+    return (
+      {
+        "Plugin Codex · caché": "Codex plugin · cache",
+        "Plugin Claude · caché": "Claude plugin · cache",
+        "Plugin · caché": "Plugin · cache",
+      }[origin.source] || origin.source
+    );
+  }
+  return origin.source;
+}
+
+function inProject(item, projectId) {
+  return item.projectId === projectId || item.projectIds?.includes(projectId);
+}
+
+function markdown(text) {
+  let front = "";
+  let content = String(text || "");
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  if (match) {
+    front = `<details class="frontmatter"><summary>View skill metadata</summary><pre><code>${esc(match[1])}</code></pre></details>`;
+    content = content.slice(match[0].length);
+  }
+  const inline = (value) => {
+    const stash = [];
+    let out = esc(value).replace(/`([^`]+)`/g, (_, code) => {
+      stash.push(`<code>${code}</code>`);
+      return `\u0000${stash.length - 1}\u0000`;
+    });
+    out = out.replace(/\[([^\]]+)\]\(([^\s)]+)\)/g, (_, label, href) =>
+      /^https?:\/\//i.test(href)
+        ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`
+        : `${label} <code>${href}</code>`,
+    );
+    out = out
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    return out.replace(
+      /\u0000(\d+)\u0000/g,
+      (_, index) => stash[Number(index)],
+    );
+  };
+  const lines = content.split("\n");
+  const blocks = [];
+  let paragraph = [],
+    code = null,
+    list = null;
+  const flush = () => {
+    if (paragraph.length) {
+      blocks.push(`<p>${inline(paragraph.join(" "))}</p>`);
+      paragraph = [];
+    }
+    if (list) {
+      blocks.push(
+        `<${list.type}>${list.items.map((item) => `<li>${inline(item)}</li>`).join("")}</${list.type}>`,
+      );
+      list = null;
+    }
+  };
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) {
+      if (code !== null) {
+        blocks.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`);
+        code = null;
+      } else {
+        flush();
+        code = [];
+      }
+      continue;
+    }
+    if (code !== null) {
+      code.push(line);
+      continue;
+    }
+    const heading = line.match(/^(#{1,6})\s+(.+)/);
+    const bullet = line.match(/^\s*(?:[-*+]\s+|\d+[.)]\s+)(.+)/);
+    if (heading) {
+      flush();
+      const level = Math.min(heading[1].length, 3);
+      blocks.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+    } else if (/^\s*(---+|\*\*\*+)\s*$/.test(line)) {
+      flush();
+      blocks.push("<hr>");
+    } else if (/^>\s?/.test(line)) {
+      flush();
+      blocks.push(
+        `<blockquote>${inline(line.replace(/^>\s?/, ""))}</blockquote>`,
+      );
+    } else if (bullet) {
+      const type = /^\s*\d/.test(line) ? "ol" : "ul";
+      if (paragraph.length || (list && list.type !== type)) flush();
+      list ||= { type, items: [] };
+      list.items.push(bullet[1]);
+    } else if (!line.trim()) flush();
+    else {
+      if (list) flush();
+      paragraph.push(line);
+    }
+  }
+  flush();
+  if (code !== null)
+    blocks.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`);
+  return `${front}${blocks.join("") || '<p class="muted">This file is empty.</p>'}`;
+}
+
+function diff(oldText, newText) {
+  const before = oldText.split("\n"),
+    after = newText.split("\n");
+  let prefix = 0,
+    suffix = 0;
+  while (
+    prefix < before.length &&
+    prefix < after.length &&
+    before[prefix] === after[prefix]
+  )
+    prefix++;
+  while (
+    suffix < before.length - prefix &&
+    suffix < after.length - prefix &&
+    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
+  )
+    suffix++;
+  const lines = [];
+  const add = (type, value) =>
+    lines.push(
+      `<span class="diff-line ${type}">${type === "add" ? "+ " : type === "remove" ? "− " : "  "}${esc(value)}</span>`,
+    );
+  if (prefix > 3)
+    add(
+      "same",
+      `… ${prefix - 3} unchanged ${prefix - 3 === 1 ? "line" : "lines"}`,
+    );
+  before
+    .slice(Math.max(0, prefix - 3), prefix)
+    .forEach((line) => add("same", line));
+  before
+    .slice(prefix, before.length - suffix)
+    .forEach((line) => add("remove", line));
+  after
+    .slice(prefix, after.length - suffix)
+    .forEach((line) => add("add", line));
+  after
+    .slice(after.length - suffix, after.length - suffix + 3)
+    .forEach((line) => add("same", line));
+  if (suffix > 3)
+    add(
+      "same",
+      `… ${suffix - 3} unchanged ${suffix - 3 === 1 ? "line" : "lines"}`,
+    );
+  return `<div class="diff-legend"><span>− Previous version</span><span>+ Proposed version</span></div><div class="diff">${lines.join("") || '<span class="diff-line same">No changes.</span>'}</div>`;
+}
+
+const sections = [
+  ["personal", "My skills", "library"],
+  ["projects", "Projects", "folder"],
+  ["instructions", "Instructions", "file"],
+  ["plugins", "Plugins & system", "layers"],
+  ["retired", "Retired", "archive"],
+];
+
+function headingInfo() {
+  return {
+    title: sections.find(([key]) => key === state.section)?.[1] || "My skills",
+    search: {
+      personal: "Search my skills…",
+      projects: "Search project skills…",
+      instructions: "Search instructions…",
+      plugins: "Search plugins and system skills…",
+      retired: "Search retired skills…",
+    }[state.section],
+  };
+}
+
+function rememberFocus(element = document.activeElement) {
+  if (!element || element === document.body) return null;
+  return {
+    element,
+    id: element.id,
+    action: element.dataset.action,
+    item: element.dataset.id,
+    tab: element.dataset.tab,
+    filter: element.dataset.filter,
+    section: element.dataset.section,
+  };
+}
+
+function focusElement(target) {
+  if (target && !target.disabled && target.getClientRects().length) {
+    target.focus({ preventScroll: true });
+    return true;
+  }
+  return false;
+}
+
+function restoreFocus(saved) {
+  if (!saved || dialog.open) return;
+  if (saved.element?.isConnected && focusElement(saved.element)) return;
+  if (saved.id && focusElement(document.getElementById(saved.id))) return;
+  const target = [...document.querySelectorAll("[data-action]")].find(
+    (element) =>
+      element.dataset.action === saved.action &&
+      element.dataset.id === saved.item &&
+      element.dataset.tab === saved.tab &&
+      element.dataset.filter === saved.filter &&
+      element.dataset.section === saved.section,
+  );
+  if (focusElement(target)) return;
+  focusElement($("#detail-title") || $("#section-title"));
+}
+
+function rememberList() {
+  const list = $("#library-list");
+  if (list?.getClientRects().length) state.listScroll = list.scrollTop;
+}
+
+function restoreList() {
+  const list = $("#library-list");
+  if (list) list.scrollTop = state.listScroll;
+}
+
+function focusRow(id) {
+  const row = [...document.querySelectorAll(".skill-row")].find(
+    (item) => item.dataset.id === id,
+  );
+  restoreList();
+  return focusElement(row);
+}
+
+function syncEditingLayout() {
+  const wasEditing = $(".layout")?.classList.contains("is-editing");
+  if (state.editing && !wasEditing) rememberList();
+  $(".layout")?.classList.toggle("is-editing", state.editing);
+  $(".workspace")?.classList.toggle("showing-detail", !!state.selected);
+  if (wasEditing && !state.editing) restoreList();
+}
+
+function visibleItems() {
+  if (!state.data) return [];
+  let items =
+    state.section === "instructions"
+      ? state.data.instructions
+      : state.data.skills;
+  if (state.section === "personal")
+    items = items.filter((item) => item.scope === "personal");
+  if (state.section === "plugins")
+    items = items.filter((item) => ["plugin", "system"].includes(item.scope));
+  if (state.section === "projects")
+    items = items.filter(
+      (item) => item.scope === "project" || item.projectIds?.length,
+    );
+  if (state.projectId && ["projects", "instructions"].includes(state.section))
+    items = items.filter(
+      (item) =>
+        inProject(item, state.projectId) ||
+        (state.section === "instructions" && item.scope === "global"),
+    );
+  if (state.filter === "favorites" && state.section === "personal")
+    items = items.filter((item) => item.favorite);
+  if (state.filter === "uncategorized" && state.section === "personal")
+    items = items.filter((item) => !item.category);
+  if (state.source)
+    items = items.filter((item) => itemSource(item) === state.source);
+  if (state.category)
+    items = items.filter((item) => item.category === state.category);
+  if (state.tag)
+    items = items.filter((item) => (item.tags || []).includes(state.tag));
+  const terms = state.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if (terms.length)
+    items = items.filter((item) => {
+      const haystack = [
+        item.name,
+        item.description,
+        item.content,
+        item.path,
+        item.category,
+        ...(item.tags || []),
+      ]
+        .join(" ")
+        .toLocaleLowerCase();
+      return terms.every((term) => haystack.includes(term));
+    });
+  return [...items].sort((a, b) => a.name.localeCompare(b.name, "en"));
+}
+
+function options(values, selected, placeholder) {
+  return `<option value="">${esc(placeholder)}</option>${[
+    ...new Set(values.filter(Boolean)),
+  ]
+    .sort((a, b) => a.localeCompare(b, "en"))
+    .map(
+      (value) =>
+        `<option value="${esc(value)}" ${selected === value ? "selected" : ""}>${esc(value)}</option>`,
+    )
+    .join("")}`;
+}
+
+function render() {
+  if (!state.data) return;
+  rememberList();
+  const savedFocus = rememberFocus();
+  const info = headingInfo();
+  const nav = ([section, title, symbol]) =>
+    `<button class="nav-button ${state.section === section ? "active" : ""}" data-action="nav" data-section="${section}" ${state.section === section ? 'aria-current="page"' : ""}>${icon(symbol)}<span>${title}</span></button>`;
+  const createAction = {
+    personal: ["new-skill", "Create skill"],
+    projects: ["add-project", "Add project"],
+    instructions: ["new-instruction", "Create instructions"],
+  }[state.section];
+  $("#app").innerHTML = `
+    <div class="layout ${state.editing ? "is-editing" : ""}">
+      <aside class="sidebar" aria-label="Main navigation">
+        <div class="brand"><span class="brand-icon" aria-hidden="true">▥</span><span>Skill Library</span></div>
+        <nav class="desktop-navigation">${sections.map(nav).join("")}</nav>
+        <label class="mobile-sections">Sections<select id="section-select">${sections.map(([key, label]) => `<option value="${key}" ${state.section === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
+        <div class="sidebar-foot">Local files</div>
+      </aside>
+      <main class="workspace ${state.selected ? "showing-detail" : ""}" id="main">
+        <header class="topbar">
+          <h1 id="section-title" tabindex="-1">${esc(info.title)}</h1>
+          <div class="search-wrap">${icon("search")}<label class="sr-only" for="search">${esc(info.search.replace("…", ""))}</label><input id="search" type="search" placeholder="${esc(info.search)}" value="${esc(state.query)}" autocomplete="off"><span class="search-shortcut" aria-hidden="true">/</span></div>
+          <button class="refresh ghost" data-action="refresh" aria-label="Refresh files" title="Refresh files">${icon("refresh")}</button>
+          ${createAction ? `<button class="primary section-create" data-action="${createAction[0]}">${icon("plus")}${createAction[1]}</button>` : ""}
+        </header>
+        <div id="filters"></div>
+        ${state.data.warnings?.length ? `<details class="scan-warnings"><summary>${state.data.warnings.length} scan warning${state.data.warnings.length === 1 ? "" : "s"}</summary><ul>${state.data.warnings.map((warning) => `<li>${esc(warning)}</li>`).join("")}</ul></details>` : ""}
+        ${state.section === "retired" ? '<div id="archives" class="wide-content"></div>' : `<div class="content-split ${state.selected ? "has-selection" : ""}"><div class="library-list" id="library-list" aria-label="Discovered files"></div><section class="detail" id="detail" aria-label="File details"></section></div>`}
+      </main>
+    </div>`;
+  renderFilters();
+  renderList();
+  renderDetail();
+  restoreList();
+  restoreFocus(savedFocus);
+}
+
+function renderFilters() {
+  const target = $("#filters");
+  if (!target) return;
+  if (state.section === "retired") {
+    target.innerHTML =
+      '<div class="filter-status"><div id="active-filters" class="active-filters"></div><span class="count" id="result-count"></span></div>';
+    renderActiveFilters();
+    return;
+  }
+  const items =
+    state.section === "instructions"
+      ? state.data.instructions
+      : state.data.skills.filter((item) =>
+          state.section === "personal"
+            ? item.scope === "personal"
+            : state.section === "plugins"
+              ? ["plugin", "system"].includes(item.scope)
+              : item.scope === "project" || item.projectIds?.length,
+        );
+  target.innerHTML = `<div class="filterbar">
+    ${
+      state.section === "personal"
+        ? `<div class="local-views" role="group" aria-label="Library view">${[
+            ["all", "All"],
+            ["favorites", "Favorites"],
+            ["uncategorized", "Uncategorized"],
+          ]
+            .map(
+              ([key, label]) =>
+                `<button data-action="local-filter" data-filter="${key}" aria-pressed="${state.filter === key}" class="${state.filter === key ? "active" : ""}">${label}</button>`,
+            )
+            .join("")}</div>`
+        : ""
+    }
+    ${["projects", "instructions"].includes(state.section) ? `<label class="project-context">Project<select id="project-filter"><option value="">${state.section === "instructions" ? "All projects and global" : "All projects"}</option>${state.data.projects.map((project) => `<option value="${esc(project.id)}" ${state.projectId === project.id ? "selected" : ""}>${esc(project.name)}</option>`).join("")}</select></label>` : ""}
+    <details class="filter-disclosure" id="filter-disclosure" ${state.filtersOpen ? "open" : ""}><summary>Filters</summary><div class="filter-fields"><label>Source<select id="source-filter">${options(items.map(itemSource), state.source, "All sources")}</select></label>${
+      state.section !== "instructions"
+        ? `<label>Category<select id="category-filter">${options(
+            items.map((item) => item.category),
+            state.category,
+            "All categories",
+          )}</select></label><label>Tag<select id="tag-filter">${options(
+            items.flatMap((item) => item.tags || []),
+            state.tag,
+            "All tags",
+          )}</select></label>`
+        : ""
+    }</div></details>
+  </div><div class="filter-status"><div id="active-filters" class="active-filters"></div><span class="count" id="result-count"></span></div>`;
+  renderActiveFilters();
+  $("#filter-disclosure")?.addEventListener("toggle", (event) => {
+    state.filtersOpen = event.target.open;
+  });
+}
+
+function renderActiveFilters() {
+  const target = $("#active-filters");
+  if (!target) return;
+  const chips = [
+    ["query", state.query ? `Search: ${state.query}` : ""],
+    ["source", state.source ? `Source: ${state.source}` : ""],
+    ["category", state.category ? `Category: ${state.category}` : ""],
+    ["tag", state.tag ? `Tag: ${state.tag}` : ""],
+  ].filter(([, label]) => label);
+  target.innerHTML =
+    chips
+      .map(
+        ([key, label]) =>
+          `<button class="filter-chip" data-action="remove-filter" data-key="${key}" aria-label="Remove ${esc(label)}">${esc(label)}<span aria-hidden="true">×</span></button>`,
+      )
+      .join("") +
+    (chips.length
+      ? '<button class="clear-filters ghost" data-action="clear-filters">Clear filters</button>'
+      : "");
+}
+
+function renderList() {
+  if (state.section === "retired") {
+    renderArchives();
+    return;
+  }
+  const list = $("#library-list");
+  if (!list) return;
+  const items = visibleItems();
+  $("#result-count").textContent =
+    `${items.length} ${state.section === "instructions" ? (items.length === 1 ? "file" : "files") : items.length === 1 ? "skill" : "skills"}`;
+  if (!items.length) {
+    list.innerHTML = `<div class="list-empty">${state.section === "projects" && !state.data.projects.length ? "Add a project to explore its skills." : "No results match this view."}</div>`;
+    return;
+  }
+  list.innerHTML = items
+    .map(
+      (item) =>
+        `<button class="skill-row ${state.selected === item.id ? "selected" : ""}" data-action="select" data-id="${esc(item.id)}" aria-pressed="${state.selected === item.id}"><span class="row-title">${esc(item.name)}${item.favorite ? '<span class="star" aria-label="Favorite">★</span>' : ""}</span><span class="row-description ${skillItem(item) ? "" : "mono"}">${esc(skillItem(item) ? item.description || shortPath(item.locations?.[0] || item.path) : shortPath(item.locations?.[0] || item.path))}</span><span class="row-meta"><span>${esc(itemSource(item) || scopeName(item.scope))}</span>${!item.writable ? '<span class="pill readonly">Read-only</span>' : ""}</span></button>`,
+    )
+    .join("");
+}
+
+function renderArchives() {
+  const target = $("#archives");
+  if (!target) return;
+  const items = state.data.archives.filter((item) =>
+    `${item.name} ${item.originalPath}`
+      .toLocaleLowerCase()
+      .includes(state.query.toLocaleLowerCase()),
+  );
+  if ($("#result-count"))
+    $("#result-count").textContent =
+      `${items.length} ${items.length === 1 ? "skill" : "skills"}`;
+  target.innerHTML = items.length
+    ? items
+        .map(
+          (item) =>
+            `<div class="archive-row"><div><h3>${esc(item.name)}</h3><p>${esc(shortPath(item.originalPath))}</p><small>Retired on ${esc(date(item.retiredAt))}</small></div><button data-action="restore-skill" data-id="${esc(item.id)}">Restore skill</button></div>`,
+        )
+        .join("")
+    : `<div class="empty"><h2>No retired skills</h2><p>Retired personal skills can be restored here.</p></div>`;
+}
+
+function renderDetail() {
+  const target = $("#detail");
+  if (!target) return;
+  const savedFocus = rememberFocus();
+  syncEditingLayout();
+  if (state.loading) {
+    target.innerHTML =
+      '<div class="tab-panel" aria-label="Loading file"><div class="skeleton short"></div><div class="skeleton"></div><div class="skeleton tall"></div></div>';
+    return;
+  }
+  if (!state.detail) {
+    target.innerHTML = `<div class="empty"><h2>Select ${state.section === "instructions" ? "an instruction file" : "a skill"}</h2><p>Read it here, then edit when you need to.</p></div>`;
+    return;
+  }
+  const item = state.detail.item;
+  const isSkill = skillItem(item);
+  const auxiliary = ["history", "similar"].includes(state.tab);
+  const tabs = [
+    ["content", "Content"],
+    ["files", "Files"],
+    ["details", "Details"],
+    ...(!isSkill ? [["map", "Scope map"]] : []),
+  ];
+  target.innerHTML = `<div class="detail-top">
+    ${!state.editing ? `<button class="mobile-back ghost" data-action="back">${icon("back")}Back to list</button>` : ""}
+    <div class="detail-title-row"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}</div>
+    <div class="detail-source">${esc(itemSource(item) || scopeName(item.scope))}${!item.writable ? " · Read-only" : ""}</div>
+    ${isSkill && item.description && !state.editing ? `<p class="detail-description">${esc(item.description.length > 220 ? `${item.description.slice(0, 220)}…` : item.description)}</p>${item.description.length > 220 ? `<details class="description-disclosure"><summary>Full description</summary><p>${esc(item.description)}</p></details>` : ""}` : ""}
+    ${!state.editing ? `<div class="detail-actions">${item.writable ? '<button class="primary" data-action="edit">Edit file</button>' : isSkill ? '<button class="primary" data-action="copy">Create personal copy</button>' : ""}<details class="more-actions"><summary>More actions</summary><div class="more-action-items"><button data-action="history">View history</button>${isSkill ? '<button data-action="similar">Find similar skills</button>' : ""}${isSkill && item.writable ? '<button data-action="copy">Create personal copy</button>' : ""}${item.scope === "personal" && item.writable ? '<button class="danger" data-action="retire">Retire skill</button>' : ""}</div></details></div>` : ""}
+    </div>
+    ${!state.editing && !auxiliary ? `<div class="tabs" role="tablist" aria-label="File information">${tabs.map(([key, label]) => `<button id="tab-${key}" class="tab ${state.tab === key ? "active" : ""}" data-action="tab" data-tab="${key}" role="tab" tabindex="${state.tab === key ? "0" : "-1"}" aria-selected="${state.tab === key}" aria-controls="tab-panel">${label}</button>`).join("")}</div>` : ""}
+    <div class="tab-panel" id="tab-panel" ${!state.editing && !auxiliary ? `role="tabpanel" aria-labelledby="tab-${state.tab}" tabindex="0"` : 'role="region" aria-labelledby="detail-title"'}></div>`;
+  renderTab();
+  restoreFocus(savedFocus);
+}
+
+function fileLocations(item) {
+  return `<section class="file-locations">${!skillItem(item) ? `<dl class="instruction-properties"><div><dt>Scope</dt><dd>${esc(scopeName(item.scope))}</dd></div><div><dt>Client</dt><dd>${esc(item.client || "Depends on configuration")}</dd></div></dl>` : ""}<h3>Original file</h3><p class="source-path mono">${esc(shortPath(item.path))}</p><h3 class="section-label">Discovered locations</h3><ul class="locations">${(item.locations?.length ? item.locations : [item.path]).map((path) => `<li>${esc(shortPath(path))}</li>`).join("")}</ul>${(item.locations || []).length > 1 ? '<p class="field-help">These links share one original. An edit affects every link.</p>' : ""}${item.copiedFrom ? `<h3 class="section-label">Copy source</h3><p><strong>${esc(item.copiedFrom.name)}</strong> · ${esc(copiedSource(item.copiedFrom))}</p><p class="source-path mono">${esc(shortPath(item.copiedFrom.path))}</p><p class="field-help">Copied on ${esc(date(item.copiedFrom.copiedAt))}. This is an independent copy.</p>` : ""}</section>`;
+}
+
+function renderTab() {
+  const target = $("#tab-panel");
+  if (!target || !state.detail) return;
+  const item = state.detail.item;
+  if (state.tab === "content") {
+    if (!state.loaded) {
+      target.innerHTML =
+        '<div class="notice">Select a text file from the Files tab.</div>';
+      return;
+    }
+    if (state.editing) {
+      target.innerHTML = `<div class="editor-toolbar"><div><span class="mono">${esc(state.file)}</span><span class="edit-status ${dirty() ? "dirty" : ""}" id="edit-status">${dirty() ? "Unsaved changes" : "No changes"}</span></div><div class="editor-toolbar-actions"><button data-action="preview-draft">Preview</button><button data-action="cancel-edit">Cancel</button><button class="primary" data-action="review" ${dirty() ? "" : "disabled"}>Review changes</button></div></div><label class="sr-only" for="editor">Content of ${esc(state.file)}</label><textarea class="editor" id="editor" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(state.draft)}</textarea>`;
+    } else {
+      target.innerHTML = `${state.file !== "SKILL.md" ? `<div class="editor-toolbar"><span class="mono">${esc(state.file)}</span></div>` : ""}<article class="markdown">${/\.md$/i.test(state.file) ? markdown(state.loaded.content) : `<pre><code>${esc(state.loaded.content)}</code></pre>`}</article>`;
+    }
+  } else if (state.tab === "files") {
+    target.innerHTML = `<p class="field-help files-help">Scripts are shown as text, never executed.</p><div class="file-list">${state.detail.files.map((file) => `<button class="file-button ${state.file === file.path ? "current" : ""}" data-action="file" data-file="${esc(file.path)}"><span>${esc(file.path)}</span><small>${file.size < 1024 ? `${file.size} B` : `${(file.size / 1024).toFixed(1)} KB`}</small></button>`).join("")}</div>`;
+  } else if (state.tab === "details") {
+    target.innerHTML = `${skillItem(item) ? `<form id="metadata-form" class="detail-form"><label>Category<input name="category" list="categories" value="${esc(item.category || "")}" placeholder="For example, Development"></label><datalist id="categories">${[...new Set(state.data.skills.map((skill) => skill.category).filter(Boolean))].map((category) => `<option value="${esc(category)}">`).join("")}</datalist><label>Tags<input name="tags" value="${esc((item.tags || []).join(", "))}" placeholder="review, code, documentation"><span class="field-help">Separate tags with commas.</span></label><label class="checkbox-label"><input type="checkbox" name="favorite" ${item.favorite ? "checked" : ""}>Keep in favorites</label><p class="field-help">Organization stays in your library; skill files stay unchanged.</p><div><button class="primary" type="submit">Save organization</button></div></form>` : ""}${fileLocations(item)}`;
+  } else if (state.tab === "similar") {
+    target.innerHTML = `<div class="auxiliary-heading"><button class="ghost" data-action="back-content">${icon("back")}Back to content</button><h3 id="detail-view-title" tabindex="-1">Similar skills</h3></div><p class="field-help files-help">Local text matches for your review. Files are never merged automatically.</p>${state.detail.similarities?.length ? state.detail.similarities.map((similar) => `<div class="similarity"><button class="ghost" data-action="select-any" data-id="${esc(similar.id)}">${esc(similar.name)}</button><p>${esc(similar.reason)}</p></div>`).join("") : '<div class="empty"><h3>No close matches found</h3><p>Text matching may miss skills with the same purpose.</p></div>'}`;
+  } else if (state.tab === "history") {
+    target.innerHTML = `<div class="auxiliary-heading"><button class="ghost" data-action="back-content">${icon("back")}Back to content</button><h3 id="detail-view-title" tabindex="-1">History</h3></div><p class="field-help files-help">${esc(state.file)} · Versions saved by this app.</p>${state.history.length ? state.history.map((revision) => `<div class="history-row"><div><p>${esc(date(revision.createdAt))}</p><small>${revision.content.length.toLocaleString("en")} ${revision.content.length === 1 ? "character" : "characters"}</small></div><button data-action="revision" data-id="${esc(revision.id)}">Review version</button></div>`).join("") : '<div class="empty"><h3>No saved versions yet</h3><p>Saving an edit preserves the previous version.</p></div>'}`;
+  } else if (state.tab === "map") renderMap(target);
+}
+
+function renderMap(target) {
+  const selected = state.detail.item;
+  const project = state.data.projects.find(
+    (item) => item.id === (state.projectId || selected.projectId),
+  );
+  const folder = project
+    ? `${project.path.replace(/\/$/, "")}/${state.mapDirectory}`.replace(
+        /\/$/,
+        "",
+      )
+    : "";
+  const imports =
+    selected.imports || state.loaded?.content.match(/^\s*@[^\s]+/gm) || [];
+  const items = state.data.instructions
+    .filter(
+      (item) =>
+        item.scope === "global" || (project && inProject(item, project.id)),
+    )
+    .filter(
+      (item) =>
+        !state.mapDirectory ||
+        item.scope === "global" ||
+        (item.locations || [item.path]).some((location) => {
+          const parent = location
+            .replace(/\/[^/]+$/, "")
+            .replace(/\/\.claude$/, "");
+          return folder === parent || folder.startsWith(`${parent}/`);
+        }),
+    )
+    .sort((a, b) =>
+      a.scope === "global" && b.scope !== "global"
+        ? -1
+        : b.scope === "global" && a.scope !== "global"
+          ? 1
+          : a.path.split("/").length - b.path.split("/").length ||
+            a.path.localeCompare(b.path),
+    );
+  target.innerHTML = `<p class="scope-status">Discovered scope. Session loading is not verified.</p><h3>${project ? esc(project.name) : "Global instructions"}</h3><p class="field-help">${project ? "From global defaults to project folders." : "Select a project to see its files alongside global instructions."}</p><div class="instruction-map section-label">${project ? `<label>Working directory<input id="map-directory" value="${esc(state.mapDirectory)}" placeholder="Leave blank to see the whole project"></label><div><button data-action="map-filter">View folder scope</button></div><p class="field-help">Choose a folder to see its ancestor instructions.</p>` : ""}${items.map((item) => `<div class="instruction-node ${item.scope === "project" ? "nested" : ""}"><strong>${esc(scopeName(item.scope))} · ${esc(item.client || "Client depends on configuration")}</strong><p>${esc(shortPath(item.path))}</p><button data-action="select" data-id="${esc(item.id)}">${esc(item.name)}</button></div>`).join("")}</div><details class="scope-help"><summary>How scope works</summary><p>Loading depends on the client, version, configuration, and working directory.</p><p>Codex uses global instructions and instructions along the project path. Claude has its own rules for CLAUDE.md, AGENTS.md, and imports. A file in a nested folder does not necessarily apply to every folder.</p></details>${
+    imports.length
+      ? `<h3>Declared imports</h3><ul class="locations">${imports.map((value) => `<li>${esc(value.trim())}</li>`).join("")}</ul><p class="field-help">References found in the text; loading is not verified.</p>`
+      : ""
+  }`;
+}
+
+async function refresh({ preserve = true } = {}) {
+  state.data = await api("overview");
+  if (!preserve) resetDetail();
+  if (
+    state.selected &&
+    ![...state.data.skills, ...state.data.instructions].some(
+      (item) => item.id === state.selected,
+    )
+  )
+    resetDetail();
+  render();
+}
+
+function resetDetail() {
+  state.request++;
+  Object.assign(state, {
+    selected: null,
+    detail: null,
+    loaded: null,
+    file: "",
+    draft: "",
+    editing: false,
+    tab: "content",
+    loading: false,
+  });
+}
+
+async function selectItem(id, any = false) {
+  if (!canLeave()) return;
+  rememberList();
+  if (!state.selected) state.listWindowScroll = window.scrollY;
+  state.lastSelected = id;
+  if (any) {
+    const item = [...state.data.skills, ...state.data.instructions].find(
+      (entry) => entry.id === id,
+    );
+    if (item) {
+      state.section = !skillItem(item)
+        ? "instructions"
+        : item.scope === "personal"
+          ? "personal"
+          : item.scope === "project"
+            ? "projects"
+            : "plugins";
+      state.filter = "all";
+      state.query = "";
+      state.source = "";
+      state.category = "";
+      state.tag = "";
+      state.projectId = item.projectId || "";
+    }
+  }
+  resetDetail();
+  state.selected = id;
+  state.loading = true;
+  const request = ++state.request;
+  render();
+  try {
+    const detail = await api(`detail?id=${encodeURIComponent(id)}`);
+    if (request !== state.request) return;
+    state.detail = detail;
+    const file =
+      detail.files.find((item) => item.path === "SKILL.md") ||
+      detail.files.find((item) => item.path === detail.item.name) ||
+      detail.files[0];
+    if (file) {
+      const loaded = await api(
+        `file?id=${encodeURIComponent(id)}&file=${encodeURIComponent(file.path)}`,
+      );
+      if (request !== state.request) return;
+      state.file = file.path;
+      state.loaded = loaded;
+      state.draft = loaded.content;
+    }
+    state.loading = false;
+    render();
+    $("#announcer").textContent = `Opened ${detail.item.name}`;
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      focusElement($("#detail-title"));
+    } else focusRow(id);
+  } catch (error) {
+    if (request !== state.request) return;
+    state.loading = false;
+    render();
+    notify(error.message, true);
+  }
+}
+
+async function selectFile(file) {
+  if (!canLeave()) return;
+  const id = state.selected,
+    request = ++state.request;
+  const loaded = await api(
+    `file?id=${encodeURIComponent(id)}&file=${encodeURIComponent(file)}`,
+  );
+  if (request !== state.request) return;
+  state.file = file;
+  state.loaded = loaded;
+  state.draft = loaded.content;
+  state.editing = false;
+  state.tab = "content";
+  renderDetail();
+  $("#announcer").textContent = `Opened ${file}`;
+  focusElement($("#detail-title"));
+}
+
+function openDialog(
+  title,
+  body,
+  footer = "",
+  { wide = false, action = null, context = null } = {},
+) {
+  if (!dialog.open) dialogInvoker = actionInvoker || rememberFocus();
+  dialog.classList.toggle("wide", wide);
+  dialog.innerHTML = `<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2><button class="icon-button ghost" data-dialog="close" aria-label="Close dialog">${icon("close")}</button></div><div class="dialog-body">${body}<div id="dialog-error" class="notice error" hidden role="alert"></div></div>${footer ? `<div class="dialog-footer">${footer}</div>` : ""}`;
+  dialogAction = action;
+  dialogContext = context;
+  if (!dialog.open) dialog.showModal();
+}
+
+const cancelButton =
+  '<button type="button" data-dialog="close">Cancel</button>';
+const targetSelect = `<label>Available to<select name="target"><option value="shared">Codex and Claude · shared original</option><option value="codex">Codex only</option><option value="claude">Claude only</option></select></label>`;
+
+function newSkill(copy = false) {
+  if (!canLeave()) return;
+  const item = copy ? state.detail.item : null;
+  openDialog(
+    copy ? "Create a personal copy" : "Create skill",
+    `<form id="create-form"><label>Name<input name="name" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="64" placeholder="review-documentation" value="${copy ? esc(`${item.name.replace(/[^a-z0-9-]/gi, "-").toLowerCase()}-personal`) : ""}"><span class="field-help">Use lowercase letters, numbers, and hyphens. This becomes the folder name.</span></label>${targetSelect}${copy ? `<div class="notice">Files will be copied from <strong>${esc(item.name)}</strong>. The copy will have its own content and retain a reference to its source.</div>` : `<label>When to use it<textarea name="description" rows="3" required placeholder="Use when reviewing technical documentation for clarity and accuracy."></textarea></label><label>Instructions<textarea name="body" rows="7" required placeholder="1. Read the full document.&#10;2. Identify its audience and purpose.&#10;3. Suggest specific changes."></textarea></label><button type="button" data-dialog="template">Insert template</button><details class="section-label"><summary>Instructions preview</summary><article class="markdown" id="create-preview">Write instructions to preview their formatting.</article></details><div><h3 class="section-label">Before creating another</h3><div id="create-candidates" class="candidate-list">Enter a name or description to find similar skills.</div></div>`}<div class="dialog-form-footer">${cancelButton}<button class="primary" type="submit">${copy ? "Create copy" : "Create skill"}</button></div></form>`,
+    "",
+    { action: copy ? "copy" : "create", context: item?.id },
+  );
+}
+
+function candidates() {
+  const form = $("#create-form");
+  const target = $("#create-candidates");
+  if (!form || !target) return;
+  const preview = $("#create-preview");
+  if (preview) preview.innerHTML = markdown(form.elements.body.value);
+  const text =
+    `${form.elements.name.value} ${form.elements.description?.value || ""}`.toLowerCase();
+  const terms = [
+    ...new Set(text.split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 3)),
+  ];
+  const matches = state.data.skills
+    .map((item) => ({
+      item,
+      score: terms.filter((term) =>
+        `${item.name} ${item.description}`.toLowerCase().includes(term),
+      ).length,
+    }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+  target.innerHTML = terms.length
+    ? matches.length
+      ? matches
+          .map(
+            ({ item }) =>
+              `<p><strong>${esc(item.name)}</strong> · ${esc((item.description || "").slice(0, 130))}</p>`,
+          )
+          .join("")
+      : "No text matches found. You can continue."
+    : "Enter a name or description to find similar skills.";
+}
+
+function newInstruction() {
+  if (!canLeave()) return;
+  openDialog(
+    "Create instructions",
+    `<form id="instruction-form"><div class="form-grid"><label>Scope<select name="scope" id="instruction-scope"><option value="global">Global</option><option value="project" ${state.projectId ? "selected" : ""}>Project or subfolder</option></select></label><label>Client<select name="client"><option value="codex">Codex · AGENTS.md</option><option value="claude">Claude · CLAUDE.md</option></select></label></div><div id="instruction-project-fields" ${state.projectId ? "" : "hidden"}><label>Project<select name="projectId">${state.data.projects.map((project) => `<option value="${esc(project.id)}" ${state.projectId === project.id ? "selected" : ""}>${esc(project.name)}</option>`).join("")}</select></label><label class="section-label">Subfolder<input name="directory" placeholder="Leave blank for the project root"><span class="field-help">Path relative to the project, such as src/frontend.</span></label></div><label>Instructions<textarea name="content" rows="10" required placeholder="# Working agreements&#10;&#10;- Write clearly.&#10;- Verify changes before completing the task."></textarea></label><div class="notice">If the file already exists, open it from the list to edit it. Creating a file never overwrites an existing one.</div><div class="dialog-form-footer">${cancelButton}<button class="primary" type="submit">Create file</button></div></form>`,
+    "",
+    { action: "instruction" },
+  );
+}
+
+function reviewChanges() {
+  if (!dirty()) return;
+  openDialog(
+    "Review changes",
+    `<p class="mono">${esc(shortPath(state.loaded.path))}</p>${(state.detail.item.locations || []).length > 1 ? `<div class="notice warning">This original is shared across ${state.detail.item.locations.length} locations. All of them will reflect this change.</div>` : ""}${diff(state.loaded.content, state.draft)}`,
+    `${cancelButton}<button class="primary" data-dialog="save">Save changes</button>`,
+    { wide: true },
+  );
+}
+
+async function saveChanges() {
+  try {
+    const result = await api("save", {
+      id: state.selected,
+      file: state.file,
+      content: state.draft,
+      version: state.loaded.version,
+    });
+    state.loaded = result;
+    state.draft = result.content;
+    state.editing = false;
+    state.tab = "content";
+    dialog.close();
+    const id = state.selected,
+      file = state.file;
+    await refresh();
+    state.detail = await api(`detail?id=${encodeURIComponent(id)}`);
+    state.file = file;
+    renderDetail();
+    notify("Changes saved. The previous version is available in history.");
+  } catch (error) {
+    if (error.status === 409 && error.current) {
+      openDialog(
+        "The file changed outside the app",
+        `<div class="notice warning">Your draft is intact. Review the current version before continuing.</div><p>Compare the current file with your draft:</p>${diff(error.current.content, state.draft)}`,
+        `<button data-dialog="close">Back to draft</button><button class="primary" data-dialog="conflict-base">Use current version as base and review</button>`,
+        { wide: true, context: error.current },
+      );
+    } else throw error;
+  }
+}
+
+async function loadHistory() {
+  if (metadataDirty() && !canLeave()) return;
+  const selected = state.selected,
+    file = state.file;
+  const result = (
+    await api(
+      `history?id=${encodeURIComponent(state.selected)}&file=${encodeURIComponent(state.file)}`,
+    )
+  ).revisions;
+  if (selected !== state.selected || file !== state.file) return;
+  state.history = result;
+  state.tab = "history";
+  renderDetail();
+  focusElement($("#detail-view-title"));
+}
+
+function reviewRevision(id) {
+  const revision = state.history.find((item) => item.id === id);
+  if (!revision) return;
+  openDialog(
+    "Review previous version",
+    `<p>Version from ${esc(date(revision.createdAt))}. Loading it does not save changes yet.</p>${diff(state.loaded.content, revision.content)}`,
+    `${cancelButton}<button class="primary" data-dialog="load-revision">Load into editor</button>`,
+    { wide: true, context: revision },
+  );
+}
+
+function retire() {
+  if (!canLeave()) return;
+  const item = state.detail.item;
+  openDialog(
+    `Retire ${item.name}`,
+    `<p>Its files will be kept outside discovery locations. You can restore it from Retired.</p><h3>Affected locations</h3><ul class="locations">${(item.locations?.length ? item.locations : [item.path]).map((path) => `<li>${esc(shortPath(path))}</li>`).join("")}</ul><div class="notice">A session that has already loaded this skill may retain it until refreshed or restarted.</div>`,
+    `${cancelButton}<button class="danger" data-dialog="retire">Retire skill</button>`,
+    { context: item.id },
+  );
+}
+
+async function handleAction(button) {
+  const action = button.dataset.action;
+  if (action === "nav") {
+    if (!canLeave()) return;
+    resetDetail();
+    Object.assign(state, {
+      section: button.dataset.section,
+      filter: button.dataset.filter || "all",
+      source: "",
+      category: "",
+      tag: "",
+      query: "",
+      projectId: "",
+      mapDirectory: "",
+      filtersOpen: false,
+      listScroll: 0,
+    });
+    render();
+    focusElement($("#section-title"));
+  } else if (action === "select" || action === "select-any")
+    await selectItem(button.dataset.id, action === "select-any");
+  else if (action === "back") {
+    if (!canLeave()) return;
+    const id = state.selected || state.lastSelected;
+    resetDetail();
+    render();
+    focusRow(id);
+    if (window.matchMedia("(max-width: 900px)").matches)
+      window.scrollTo({ top: state.listWindowScroll, behavior: "instant" });
+  } else if (action === "refresh") {
+    if (!canLeave()) return;
+    const selected = state.selected;
+    resetDetail();
+    await refresh();
+    if (
+      selected &&
+      [...state.data.skills, ...state.data.instructions].some(
+        (item) => item.id === selected,
+      )
+    )
+      await selectItem(selected);
+    notify("Library refreshed.");
+  } else if (
+    action === "clear-filters" ||
+    action === "remove-filter" ||
+    action === "local-filter"
+  ) {
+    const savedFocus = rememberFocus();
+    if (action === "clear-filters")
+      Object.assign(state, { query: "", source: "", category: "", tag: "" });
+    else if (action === "remove-filter") state[button.dataset.key] = "";
+    else state.filter = button.dataset.filter;
+    if ($("#search")) $("#search").value = state.query;
+    renderFilters();
+    renderList();
+    if (action === "local-filter") restoreFocus(savedFocus);
+    else focusElement($("#search"));
+  } else if (action === "new-skill") newSkill();
+  else if (action === "copy") newSkill(true);
+  else if (action === "new-instruction") newInstruction();
+  else if (action === "add-project") {
+    if (!canLeave()) return;
+    openDialog(
+      "Add project",
+      `<form id="project-form"><label>Repository folder<input name="path" required placeholder="~/projects/my-project" autocomplete="off"></label><p class="field-help">The app will find skills and instructions in this project. Edits are saved to the original files.</p><div class="dialog-form-footer">${cancelButton}<button class="primary" type="submit">Add project</button></div></form>`,
+      "",
+      { action: "project" },
+    );
+  } else if (action === "map-filter") {
+    state.mapDirectory = $("#map-directory")
+      .value.trim()
+      .replace(/^\.\//, "")
+      .replace(/\/$/, "");
+    if (
+      state.mapDirectory.startsWith("/") ||
+      state.mapDirectory.split("/").includes("..")
+    ) {
+      notify("Use a relative folder path within the project.", true);
+      return;
+    }
+    renderTab();
+  } else if (action === "tab") {
+    if (metadataDirty() && !canLeave()) return;
+    state.tab = button.dataset.tab;
+    renderDetail();
+    focusElement(document.getElementById(`tab-${state.tab}`));
+  } else if (action === "similar") {
+    if (metadataDirty() && !canLeave()) return;
+    state.tab = "similar";
+    renderDetail();
+    focusElement($("#detail-view-title"));
+  } else if (action === "back-content") {
+    state.tab = "content";
+    renderDetail();
+    focusElement($("#tab-content"));
+  } else if (action === "file") await selectFile(button.dataset.file);
+  else if (action === "edit") {
+    if (metadataDirty() && !canLeave()) return;
+    if (!state.loaded) return;
+    state.editing = true;
+    state.tab = "content";
+    renderDetail();
+    $("#editor")?.focus();
+  } else if (action === "cancel-edit") {
+    if (!canLeave()) return;
+    state.draft = state.loaded.content;
+    state.editing = false;
+    renderDetail();
+    focusElement($('[data-action="edit"]'));
+  } else if (action === "review") reviewChanges();
+  else if (action === "preview-draft")
+    openDialog(
+      "Draft preview",
+      `<article class="markdown">${/\.md$/i.test(state.file) ? markdown(state.draft) : `<pre><code>${esc(state.draft)}</code></pre>`}`,
+      '<button data-dialog="close">Back to editor</button>',
+      { wide: true },
+    );
+  else if (action === "history") await loadHistory();
+  else if (action === "revision") reviewRevision(button.dataset.id);
+  else if (action === "retire") retire();
+  else if (action === "favorite") {
+    if (metadataDirty() && !canLeave()) return;
+    const item = state.detail.item;
+    await api("metadata", {
+      id: item.id,
+      category: item.category || "",
+      tags: item.tags || [],
+      favorite: !item.favorite,
+    });
+    item.favorite = !item.favorite;
+    await refresh();
+    renderDetail();
+    notify(item.favorite ? "Added to favorites." : "Removed from favorites.");
+  } else if (action === "restore-skill") {
+    const archive = state.data.archives.find(
+      (item) => item.id === button.dataset.id,
+    );
+    openDialog(
+      "Restore skill",
+      `<p>Restoring <strong>${esc(archive.name)}</strong> to its original locations.</p><p class="mono">${esc(shortPath(archive.originalPath))}</p><p class="field-help">If a location is already occupied, the operation will stop to preserve both files.</p>`,
+      `${cancelButton}<button class="primary" data-dialog="restore-skill">Restore skill</button>`,
+      { context: archive.id },
+    );
+  }
+}
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-action]");
+  if (!button || dialog.contains(button)) return;
+  if (button.disabled) return;
+  const savedFocus = rememberFocus(button);
+  actionInvoker = savedFocus;
+  button.disabled = true;
+  try {
+    await handleAction(button);
+  } catch (error) {
+    notify(error.message, true);
+  } finally {
+    button.disabled = false;
+    actionInvoker = null;
+    if (!dialog.open && document.activeElement === document.body)
+      restoreFocus(savedFocus);
+  }
+});
+
+document.addEventListener("input", (event) => {
+  if (event.target.id === "search") {
+    state.query = event.target.value;
+    renderActiveFilters();
+    renderList();
+  }
+  if (event.target.id === "editor") {
+    state.draft = event.target.value;
+    const status = $("#edit-status");
+    if (status) {
+      status.textContent = `${dirty() ? "Unsaved changes" : "No changes"}`;
+      status.classList.toggle("dirty", !!dirty());
+    }
+    const review = $('[data-action="review"]');
+    if (review) review.disabled = !dirty();
+  }
+  if (event.target.closest("#create-form")) candidates();
+});
+
+document.addEventListener("change", async (event) => {
+  if (event.target.id === "section-select") {
+    const targetSection = event.target.value;
+    if (!canLeave()) {
+      event.target.value = state.section;
+      return;
+    }
+    resetDetail();
+    Object.assign(state, {
+      section: targetSection,
+      filter: "all",
+      source: "",
+      category: "",
+      tag: "",
+      query: "",
+      projectId: "",
+      mapDirectory: "",
+      filtersOpen: false,
+      listScroll: 0,
+    });
+    render();
+    focusElement($("#section-select"));
+    return;
+  }
+  const map = {
+    "source-filter": "source",
+    "category-filter": "category",
+    "tag-filter": "tag",
+    "project-filter": "projectId",
+  };
+  if (map[event.target.id]) {
+    const savedFocus = rememberFocus();
+    state[map[event.target.id]] = event.target.value;
+    if (event.target.id === "project-filter") state.mapDirectory = "";
+    renderFilters();
+    renderList();
+    if (state.tab === "map") renderTab();
+    restoreFocus(savedFocus);
+  }
+  if (event.target.id === "instruction-scope")
+    $("#instruction-project-fields").hidden = event.target.value !== "project";
+});
+
+document.addEventListener("submit", async (event) => {
+  if (event.target.id !== "metadata-form") return;
+  event.preventDefault();
+  const form = event.target,
+    button = $('[type="submit"]', form);
+  button.disabled = true;
+  try {
+    const payload = {
+      id: state.selected,
+      category: form.elements.category.value.trim(),
+      tags: [
+        ...new Set(
+          form.elements.tags.value
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter(Boolean),
+        ),
+      ],
+      favorite: form.elements.favorite.checked,
+    };
+    await api("metadata", payload);
+    Object.assign(state.detail.item, payload);
+    await refresh();
+    notify("Organization saved.");
+  } catch (error) {
+    notify(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+dialog.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.target,
+    button = $('[type="submit"]', form);
+  if (button.disabled) return;
+  button.disabled = true;
+  const payload = Object.fromEntries(new FormData(form));
+  try {
+    let result;
+    if (dialogAction === "create") result = await api("create-skill", payload);
+    else if (dialogAction === "copy")
+      result = await api("copy-skill", { ...payload, id: dialogContext });
+    else if (dialogAction === "project")
+      result = await api("projects", payload);
+    else if (dialogAction === "instruction")
+      result = await api("create-instruction", payload);
+    else return;
+    const action = dialogAction;
+    dialog.close();
+    if (action === "project") {
+      resetDetail();
+      state.section = "projects";
+      state.projectId = result.id;
+      await refresh();
+      notify("Project added.");
+    } else {
+      resetDetail();
+      state.section = action === "instruction" ? "instructions" : "personal";
+      state.filter = "all";
+      state.query = "";
+      state.source = "";
+      state.category = "";
+      state.tag = "";
+      state.projectId = "";
+      await refresh();
+      await selectItem(result.id);
+      notify(
+        action === "instruction"
+          ? "Instruction file created."
+          : action === "copy"
+            ? "Personal copy created."
+            : "Skill created.",
+      );
+    }
+  } catch (error) {
+    const target = $("#dialog-error");
+    target.textContent = error.message;
+    target.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+dialog.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-dialog]");
+  if (!button || button.disabled) return;
+  const action = button.dataset.dialog;
+  if (action === "close") {
+    dialog.close();
+    return;
+  }
+  button.disabled = true;
+  try {
+    if (action === "template") {
+      const field = $("#create-form").elements.body;
+      if (
+        !field.value.trim() ||
+        window.confirm("Replace these instructions with the template?")
+      ) {
+        field.value =
+          "# Goal\n\nDescribe the result this skill should produce.\n\n## Input\n\nList the information it needs.\n\n## Steps\n\n1. Review the input.\n2. Complete the task.\n3. Verify the result.\n\n## Expected output\n\nDescribe the delivery format and quality criteria.";
+        candidates();
+      }
+    } else if (action === "save") await saveChanges();
+    else if (action === "conflict-base") {
+      state.loaded = dialogContext;
+      dialog.close();
+      renderDetail();
+      reviewChanges();
+    } else if (action === "load-revision") {
+      if (!canLeave()) return;
+      state.draft = dialogContext.content;
+      state.editing = true;
+      state.tab = "content";
+      dialog.close();
+      renderDetail();
+      notify("Version loaded. Review the changes before saving.");
+    } else if (action === "retire") {
+      await api("retire", { id: dialogContext });
+      dialog.close();
+      resetDetail();
+      await refresh();
+      notify("Skill retired. You can restore it from Retired.");
+    } else if (action === "restore-skill") {
+      const result = await api("restore-skill", { archiveId: dialogContext });
+      dialog.close();
+      resetDetail();
+      state.section = "personal";
+      state.filter = "all";
+      await refresh();
+      await selectItem(result.id);
+      notify("Skill restored.");
+    }
+  } catch (error) {
+    const target = $("#dialog-error");
+    target.textContent = error.message;
+    target.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (
+    event.key === "/" &&
+    !dialog.open &&
+    !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)
+  ) {
+    event.preventDefault();
+    $("#search")?.focus();
+  }
+  if ((event.metaKey || event.ctrlKey) && event.key === "s" && state.editing) {
+    event.preventDefault();
+    if (!dialog.open) reviewChanges();
+  }
+  if (
+    event.target.closest('[role="tablist"]') &&
+    ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+  ) {
+    const tabs = [
+      ...event.target
+        .closest('[role="tablist"]')
+        .querySelectorAll('[role="tab"]'),
+    ];
+    const index = tabs.indexOf(event.target);
+    const next =
+      event.key === "Home"
+        ? tabs[0]
+        : event.key === "End"
+          ? tabs.at(-1)
+          : tabs[
+              (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) %
+                tabs.length
+            ];
+    event.preventDefault();
+    next.click();
+  }
+});
+
+dialog.addEventListener("close", () => {
+  const savedFocus = dialogInvoker;
+  requestAnimationFrame(() => {
+    if (!dialog.open) restoreFocus(savedFocus);
+  });
+});
+
+window.addEventListener("beforeunload", (event) => {
+  if (dirty() || metadataDirty()) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+
+async function start() {
+  try {
+    state.token = (await api("session")).token;
+    await refresh();
+  } catch (error) {
+    $("#app").innerHTML =
+      `<div class="connection-error"><span class="brand-icon" aria-hidden="true">▥</span><h1>Could not open the library</h1><p>${esc(error.message)}</p><button class="primary" id="retry">Try again</button></div>`;
+    $("#retry").addEventListener("click", start);
+  }
+}
+
+start();
