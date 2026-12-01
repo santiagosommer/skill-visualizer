@@ -862,7 +862,16 @@ async function showLibraryFolderPicker(folder, context, source) {
   if (!dialog.open || !dialog.contains(source)) return;
   const entries = result.folders.map(({ name, path }) =>
     `<li><button type="button" class="skill-row library-folder-row" data-dialog="library-folder" data-path="${esc(path)}">${icon("folder")}<span>${esc(name)}</span>${icon("chevron")}</button></li>`).join("");
-  openDialog("Choose a library folder", `<div class="library-folder-heading"><p class="source-path mono" title="${esc(result.path)}">${esc(shortPath(result.path))}</p>${result.parent ? `<button type="button" data-dialog="library-folder" data-path="${esc(result.parent)}">Up one level</button>` : ""}</div>${entries ? `<ul class="library-folder-list">${entries}</ul>` : '<p class="field-help">No folders here.</p>'}${!result.selectable ? '<p class="field-help">Open a subfolder to choose it.</p>' : ""}`, `<button type="button" data-dialog="library-folder-back">Back</button><button type="button" class="primary" data-dialog="use-library-folder" ${result.selectable ? "" : "disabled"}>Use this folder</button>`, { context: { ...context, folder: result.path } });
+  const creating = context.action === "create";
+  const newFolder = creating ? `<details class="library-new-folder"><summary>New folder</summary>
+    <form id="new-library-folder-form">
+      <label>Folder name<input name="name" required autocomplete="off" spellcheck="false" aria-describedby="new-library-folder-help"></label>
+      <p class="field-help" id="new-library-folder-help">The app creates this folder here when you apply the library review.</p>
+      <p class="notice error" id="new-library-folder-error" hidden role="alert"></p>
+      <button type="submit">Use new folder</button>
+    </form>
+  </details>` : "";
+  openDialog("Choose a library folder", `<div class="library-folder-heading"><p class="source-path mono" title="${esc(result.path)}">${esc(shortPath(result.path))}</p>${result.parent ? `<button type="button" data-dialog="library-folder" data-path="${esc(result.parent)}">Up one level</button>` : ""}</div>${newFolder}${entries ? `<ul class="library-folder-list">${entries}</ul>` : '<p class="field-help">No folders here.</p>'}${!result.selectable && !creating ? '<p class="field-help">Open a subfolder to choose it.</p>' : ""}`, `<button type="button" data-dialog="library-folder-back">Back</button><button type="button" class="primary" data-dialog="use-library-folder" ${result.selectable ? "" : "disabled"}>Use this folder</button>`, { context: { ...context, folder: result.path, folders: result.folders } });
 }
 
 const connectionTabs = [
@@ -1462,6 +1471,26 @@ document.addEventListener("change", async (event) => {
 
 dialog.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (event.target.id === "new-library-folder-form") {
+    const field = event.target.elements.namedItem("name");
+    const name = field.value.trim();
+    const { action, root, folder, folders } = dialogContext;
+    let message = "";
+    if (!name || name === "." || name === ".." || /[\\/\x00-\x1f]/.test(name)) {
+      message = "Enter a folder name without slashes.";
+    } else if (folders.some((entry) => entry.name === name)) {
+      message = "A folder with this name already exists. Choose it from the list or enter a different name.";
+    }
+    if (message) {
+      const error = $("#new-library-folder-error", dialog);
+      error.textContent = message;
+      error.hidden = false;
+      focusElement(field);
+      return;
+    }
+    showLibraryRootForm(action, root, `${folder}/${name}`);
+    return;
+  }
   if (event.target.id === "instruction-folder-form") {
     event.preventDefault();
     const field = event.target.elements.folder;

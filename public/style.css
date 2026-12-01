@@ -1961,6 +1961,16 @@ dialog::backdrop {
 .library-folder-row span { flex: 1; overflow-wrap: anywhere; }
 .library-folder-row svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .library-folder-row svg:last-child { transform: rotate(-90deg); }
+.library-new-folder {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.library-new-folder summary { cursor: pointer; font-weight: 600; }
+.dialog-body .library-new-folder form { gap: 8px; margin-top: 12px; }
+.dialog-body .library-new-folder p { margin: 0; }
+.library-new-folder button { justify-self: start; }
 .library-form { min-width: 0; }
 .connection-heading {
   display: flex;
