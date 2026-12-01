@@ -1,5 +1,15 @@
 import { esc } from './render-content.js';
 
+export function projectFilePaths(item, project) {
+  const prefix = project.path.replaceAll('\\', '/').replace(/\/$/, '') + '/';
+  const paths = item.discoveredAt
+    ? item.discoveredAt.filter(({ projectId }) => projectId === project.id).map(({ path }) => path)
+    : item.locations ?? [item.path];
+  return [...new Set(paths.map((path) => path.replaceAll('\\', '/'))
+    .filter((path) => path.startsWith(prefix)).map((path) => path.slice(prefix.length)))]
+    .sort((a, b) => a.localeCompare(b, 'en'));
+}
+
 export function buildHierarchy(
   items,
   projects,

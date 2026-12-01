@@ -1,4 +1,4 @@
-import { buildHierarchy, renderHierarchy } from "./hierarchy.js";
+import { buildHierarchy, projectFilePaths, renderHierarchy } from "./hierarchy.js";
 import { esc, markdown, diff } from "./render-content.js";
 import { searchSkills } from "./skill-search.js";
 
@@ -64,7 +64,6 @@ const state = {
   category: "",
   tag: "",
   projectId: "",
-  mapDirectory: "",
   selected: null,
   detail: null,
   file: "",
@@ -83,7 +82,7 @@ const state = {
   listWindowScroll: 0,
 };
 const dialog = $("#dialog");
-const skillDialog = $("#skill-dialog");
+const fileDialog = $("#file-dialog");
 function transitionRegion(selector) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   $(selector)?.animate(
@@ -140,24 +139,9 @@ function notify(message, error = false) {
 function dirty() {
   return state.editing && state.loaded && state.draft !== state.loaded.content;
 }
-function metadataDirty() {
-  const form = $("#metadata-form");
-  const item = state.detail?.item;
-  if (!form || !item) return false;
-  return (
-    form.elements.category.value.trim() !== (item.category || "") ||
-    form.elements.tags.value
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean)
-      .join(",") !== (item.tags || []).join(",") ||
-    form.elements.favorite.checked !== !!item.favorite
-  );
-}
-
 function canLeave() {
   return (
-    (!dirty() && !metadataDirty()) ||
+    !dirty() ||
     window.confirm("You have unsaved changes. Discard them and continue?")
   );
 }
@@ -167,26 +151,6 @@ function skillItem(item) {
 
 function itemSource(item) {
   return skillItem(item) ? item.source : item.client || item.source;
-}
-
-function copiedSource(origin) {
-  const sourcePath = String(origin.path || "").replaceAll("\\", "/");
-  if (
-    origin.source === "Compartida" &&
-    /\/\.agents\/skills\//.test(sourcePath)
-  ) {
-    return "Shared";
-  }
-  if (/\/\.(codex|claude)\/plugins\/cache\//.test(sourcePath)) {
-    return (
-      {
-        "Plugin Codex · caché": "Codex plugin · cache",
-        "Plugin Claude · caché": "Claude plugin · cache",
-        "Plugin · caché": "Plugin · cache",
-      }[origin.source] || origin.source
-    );
-  }
-  return origin.source;
 }
 
 function inProject(item, projectId) {
@@ -209,6 +173,10 @@ function hasHierarchy() {
   return ["projects", "instructions", "plugins"].includes(state.section);
 }
 
+function usesFileDialog() {
+  return state.section === "personal" || state.section === "projects";
+}
+
 function headingInfo() {
   return {
     title: state.section === "projects" && state.projectId
@@ -216,10 +184,7 @@ function headingInfo() {
       : sections.find(([key]) => key === state.section)?.[1] || "My skills",
     search: {
       personal: "Search my skills…",
-      projects:
-        state.view === "tree"
-          ? "Search project files…"
-          : "Search project skills…",
+      projects: "Search project files…",
       instructions: "Search instructions…",
       plugins: "Search plugins and system skills…",
       retired: "Search retired skills…",
@@ -292,13 +257,17 @@ function focusRow(id) {
 }
 
 function syncEditingLayout() {
-  const personal = state.section === "personal";
+  const modal = usesFileDialog();
   const wasEditing = $(".layout")?.classList.contains("is-editing");
   if (state.editing && !wasEditing) rememberList();
-  $(".layout")?.classList.toggle("is-editing", !personal && state.editing);
-  $(".workspace")?.classList.toggle("showing-detail", !personal && !!state.selected);
-  skillDialog.classList.toggle("is-editing", personal && state.editing);
+  $(".layout")?.classList.toggle("is-editing", !modal && state.editing);
+  $(".workspace")?.classList.toggle("showing-detail", !modal && !!state.selected);
+  fileDialog.classList.toggle("is-editing", modal && state.editing);
   if (wasEditing && !state.editing) restoreList();
+}
+
+function projectFiles() {
+  return [...state.data.skills, ...state.data.instructions].filter((item) => inProject(item, state.projectId));
 }
 
 function visibleItems() {
@@ -313,13 +282,9 @@ function visibleItems() {
     items = items.filter((item) => ["plugin", "system"].includes(item.scope));
   if (state.section === "plugins" && state.pluginOrigin !== "all")
     items = items.filter((item) => state.pluginOrigin === "app" ? item.appProvided : !item.appProvided);
-  if (state.section === "projects" && state.view === "tree")
-    items = [...state.data.skills, ...state.data.instructions];
   if (state.section === "projects")
-    items = items.filter(
-      (item) => item.scope === "project" || item.projectIds?.length,
-    );
-  if (state.projectId && ["projects", "instructions"].includes(state.section))
+    items = projectFiles();
+  if (state.projectId && state.section === "instructions")
     items = items.filter(
       (item) =>
         inProject(item, state.projectId) ||
@@ -332,14 +297,14 @@ function visibleItems() {
   if (state.source)
     items = items.filter(
       (item) =>
-        (state.section === "projects" ? item.source : itemSource(item)) ===
-        state.source,
+        itemSource(item) === state.source,
     );
   if (state.category)
     items = items.filter((item) => item.category === state.category);
   if (state.tag)
     items = items.filter((item) => (item.tags || []).includes(state.tag));
   if (state.section === "personal") return searchSkills(items, state.query);
+  const project = state.section === "projects" && state.data.projects.find(({ id }) => id === state.projectId);
   const terms = state.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length)
     items = items.filter((item) => {
@@ -348,6 +313,7 @@ function visibleItems() {
         item.description,
         item.content,
         item.path,
+        ...(project ? projectFilePaths(item, project) : []),
         item.category,
         item.plugin?.name,
         item.plugin?.version,
@@ -383,6 +349,7 @@ function render() {
   const savedFocus = rememberFocus();
   const info = headingInfo();
   const personal = state.section === "personal";
+  const modal = usesFileDialog();
   const nav = ([section, title, symbol]) =>
     `<button class="nav-button ${state.section === section ? "active" : ""}" data-action="nav" data-section="${section}" ${state.section === section ? 'aria-current="page"' : ""}>${icon(symbol)}<span>${title}</span></button>`;
   const createAction = {
@@ -392,14 +359,14 @@ function render() {
   }[state.section];
   const project = state.section === "projects" && state.data.projects.find((item) => item.id === state.projectId);
   $("#app").innerHTML = `
-    <div class="layout ${!personal && state.editing ? "is-editing" : ""}">
+    <div class="layout ${!modal && state.editing ? "is-editing" : ""}">
       <aside class="sidebar" aria-label="Main navigation">
         <div class="brand"><span class="brand-icon" aria-hidden="true">▥</span><span>Skill Library</span></div>
         <nav class="desktop-navigation">${sections.map(nav).join("")}</nav>
         <label class="mobile-sections"><span class="sr-only">Sections</span><select id="section-select">${sections.map(([key, label]) => `<option value="${key}" ${state.section === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
         <div class="sidebar-foot"><button class="ghost settings-button" data-action="library-settings" aria-label="Settings" title="Settings">${icon("settings")}<span>Settings</span></button></div>
       </aside>
-      <main class="workspace ${!personal && state.selected ? "showing-detail" : ""}" id="main">
+      <main class="workspace ${!modal && state.selected ? "showing-detail" : ""}" id="main">
         <header class="topbar${personal ? " personal-topbar" : ""}">
           ${project ? `<div class="project-heading"><button class="ghost project-back" data-action="project-picker">${icon("back")}Projects</button><h1 id="section-title" tabindex="-1">${esc(info.title)}</h1><p class="project-path mono">${esc(shortPath(project.path))}</p></div>` : `<h1 id="section-title" tabindex="-1">${esc(info.title)}</h1>`}
           ${!personal && !projectPickerVisible() ? searchField(info.search) : ""}
@@ -409,7 +376,7 @@ function render() {
         <div id="scan-status" class="discovery-status" role="status"></div>
         <div id="filters"></div>
         <div id="scan-warnings"></div>
-        ${projectPickerVisible() ? '<div id="project-picker" class="project-picker wide-content" aria-label="Choose a project"></div>' : state.section === "retired" ? '<div id="archives" class="wide-content"></div>' : `<div class="content-split ${personal ? "personal-list" : state.selected ? "has-selection" : ""}"><div class="library-list" id="library-list" aria-label="Discovered files">${personal ? `<div class="library-search">${searchField(info.search)}</div>` : ""}<div id="library-results"></div></div>${personal ? "" : '<section class="detail" id="detail" aria-label="File details"></section>'}</div>`}
+        ${projectPickerVisible() ? '<div id="project-picker" class="project-picker wide-content" aria-label="Choose a project"></div>' : state.section === "retired" ? '<div id="archives" class="wide-content"></div>' : `<div class="content-split ${modal ? "file-list-only" : state.selected ? "has-selection" : ""}"><div class="library-list" id="library-list" aria-label="Discovered files">${personal ? `<div class="library-search">${searchField(info.search)}</div>` : ""}<div id="library-results"></div></div>${modal ? "" : '<section class="detail" id="detail" aria-label="File details"></section>'}</div>`}
       </main>
     </div>`;
   renderScanStatus();
@@ -439,15 +406,10 @@ function renderFilters() {
     return;
   }
   const items =
-    state.section === "instructions"
-      ? state.data.instructions
-      : state.data.skills.filter((item) =>
-          state.section === "personal"
-            ? item.scope === "personal"
-            : state.section === "plugins"
-              ? ["plugin", "system"].includes(item.scope)
-              : item.scope === "project" || item.projectIds?.length,
-        ).filter((item) => state.section !== "projects" || inProject(item, state.projectId));
+    state.section === "projects" ? projectFiles() :
+    state.section === "instructions" ? state.data.instructions :
+      state.data.skills.filter((item) => state.section === "personal"
+        ? item.scope === "personal" : ["plugin", "system"].includes(item.scope));
   target.innerHTML = `<div class="filterbar">${hasHierarchy() ? `<div class="browse-controls">
     <div class="local-views" role="group" aria-label="File view"><button data-action="view" data-view="tree" aria-pressed="${state.view === "tree"}">Tree</button><button data-action="view" data-view="list" aria-pressed="${state.view === "list"}">List</button></div>
     ${state.view === "tree" ? '<div class="tree-expansion" role="group" aria-label="Tree expansion"><button data-action="expand-all">Expand all</button><button data-action="collapse-all">Collapse all</button></div>' : ""}
@@ -468,6 +430,7 @@ function renderFilters() {
     }
     ${state.section === "plugins" ? `<div class="local-views library-views" role="group" aria-label="Plugin origin">${[["custom", "Custom & third-party"], ["app", "App-provided"], ["all", "All"]].map(([value, label]) => `<button data-action="plugin-origin" data-origin="${value}" aria-pressed="${state.pluginOrigin === value}">${label}</button>`).join("")}</div>` : ""}
     ${state.section === "instructions" ? `<label class="project-context">Project<select id="project-filter"><option value="">${state.section === "instructions" ? "All projects and global" : "All projects"}</option>${state.data.projects.map((project) => `<option value="${esc(project.id)}" ${state.projectId === project.id ? "selected" : ""}>${esc(project.name)}</option>`).join("")}</select></label>` : ""}
+    ${state.section === "instructions" ? '<button type="button" data-action="instruction-locations">Instruction locations</button>' : ""}
     <button class="filter-trigger" id="filter-trigger" data-action="toggle-filters" aria-expanded="${state.filtersOpen}" aria-controls="filter-fields">${icon("filters")}<span>Filters</span><span class="filter-count" hidden></span><span class="filter-chevron">${icon("chevron")}</span></button><div class="filter-fields" id="filter-fields" ${state.filtersOpen ? "" : "hidden"}><label>Source<select id="source-filter">${options(items.map(itemSource), state.source, "All sources")}</select></label>${
       state.section !== "instructions"
         ? `<label>Category<select id="category-filter">${options(
@@ -567,17 +530,21 @@ function renderList() {
         : `<div class="list-empty">${state.scan.status === "scanning" ? "Looking for skills and instructions…" : "No files match this view."}</div>`);
     return;
   }
-  $("#result-count").textContent =
-    `${items.length} ${state.section === "instructions" ? (items.length === 1 ? "file" : "files") : items.length === 1 ? "skill" : "skills"}`;
+  const project = state.section === "projects" && state.data.projects.find(({ id }) => id === state.projectId);
+  const noun = ["projects", "instructions"].includes(state.section) ? "file" : "skill";
+  $("#result-count").textContent = `${items.length} ${noun}${items.length === 1 ? "" : "s"}`;
   if (!items.length) {
     list.innerHTML = `<div class="list-empty">${state.section === "projects" && !state.data.projects.length ? "Add a project to explore its skills." : state.scan.status === "scanning" ? "Looking for files…" : "No results match this view."}</div>`;
     return;
   }
   list.innerHTML = items
-    .map(
-      (item) =>
-        `<button class="skill-row ${state.selected === item.id ? "selected" : ""}" data-action="select" data-id="${esc(item.id)}" aria-pressed="${state.selected === item.id}"><span class="row-title">${esc(item.name)}${item.favorite ? '<span class="star" aria-label="Favorite">★</span>' : ""}</span><span class="row-description ${skillItem(item) ? "" : "mono"}">${esc(skillItem(item) ? item.description || shortPath(item.locations?.[0] || item.path) : shortPath(item.locations?.[0] || item.path))}</span><span class="row-meta"><span>${esc(itemSource(item) || scopeName(item.scope))}</span>${state.section === "plugins" ? `<span class="pill">${item.appProvided ? "App-provided" : "Custom & third-party"}</span>` : ""}${!item.writable ? `<span class="pill readonly">${item.library?.status === "pending" ? "Pending registration" : "Read-only"}</span>` : ""}</span></button>`,
-    )
+    .map((item) => {
+      const isSkill = skillItem(item);
+      const location = shortPath(item.locations?.[0] || item.path);
+      const paths = project ? projectFilePaths(item, project) : [];
+      const description = project ? (isSkill ? item.description : "") : (isSkill && item.description) || location;
+      return `<button class="skill-row ${state.selected === item.id ? "selected" : ""}" data-action="select" data-id="${esc(item.id)}" aria-pressed="${state.selected === item.id}"><span class="row-title">${esc(item.name)}${item.favorite ? '<span class="star" aria-label="Favorite">★</span>' : ""}</span>${project ? (paths.length ? paths : [location]).map((path) => `<span class="project-file-path mono">${esc(path)}</span>`).join("") : ""}${description ? `<span class="row-description ${isSkill ? "" : "mono"}">${esc(description)}</span>` : ""}<span class="row-meta">${project ? `<span>${isSkill ? "Skill" : "Instructions"}</span>` : ""}<span>${esc(itemSource(item) || scopeName(item.scope))}</span>${state.section === "plugins" ? `<span class="pill">${item.appProvided ? "App-provided" : "Custom & third-party"}</span>` : ""}${!item.writable ? `<span class="pill readonly">${item.library?.status === "pending" ? "Pending registration" : "Read-only"}</span>` : ""}</span></button>`;
+    })
     .join("");
 }
 
@@ -603,32 +570,35 @@ function renderArchives() {
 }
 
 function detailSelector() {
-  return state.section === "personal" ? "#skill-detail" : "#detail";
+  return usesFileDialog() ? "#modal-detail" : "#detail";
 }
 
-const closeSkillButton = () => `<button type="button" class="icon-button ghost close-file" data-action="back" aria-label="Close skill" title="Close skill">${icon("close")}</button>`;
+function closeFileButton() {
+  const label = state.section === "personal" ? "Close skill" : "Close file";
+  return `<button type="button" class="icon-button ghost close-file" data-action="back" aria-label="${label}" title="${label}">${icon("close")}</button>`;
+}
 
 function renderDetail() {
-  const personal = state.section === "personal";
-  if ((!personal || !state.selected) && skillDialog.open) {
-    skillDialog.close();
-    $("#skill-detail").replaceChildren();
+  const modal = usesFileDialog();
+  if ((!modal || !state.selected) && fileDialog.open) {
+    fileDialog.close();
+    $("#modal-detail").replaceChildren();
   }
-  if (personal && !state.selected) return;
+  if (modal && !state.selected) return;
   const target = $(detailSelector());
   if (!target) return;
   const savedFocus = rememberFocus();
   syncEditingLayout();
   if (state.loading) {
-    target.innerHTML = `${personal ? `<div class="skill-dialog-title detail-title-row"><h2 id="detail-title" tabindex="-1">Loading skill…</h2>${closeSkillButton()}</div>` : ""}<div class="tab-panel" aria-label="Loading file"><div class="skeleton short"></div><div class="skeleton"></div><div class="skeleton tall"></div></div>`;
-    if (personal && !skillDialog.open) {
-      skillDialog.showModal();
+    target.innerHTML = `${modal ? `<div class="file-dialog-title detail-title-row"><h2 id="detail-title" tabindex="-1">Loading file…</h2>${closeFileButton()}</div>` : ""}<div class="tab-panel" aria-label="Loading file"><div class="skeleton short"></div><div class="skeleton"></div><div class="skeleton tall"></div></div>`;
+    if (modal && !fileDialog.open) {
+      fileDialog.showModal();
       focusElement($("#detail-title"));
     }
     return;
   }
   if (!state.detail) {
-    target.innerHTML = `<div class="empty"><h2>Select ${state.section === "instructions" ? "an instruction file" : state.section === "projects" && state.view === "tree" ? "a file" : "a skill"}</h2><p>Read it here, then edit when you need to.</p></div>`;
+    target.innerHTML = `<div class="empty"><h2>Select ${state.section === "instructions" ? "an instruction file" : state.section === "projects" ? "a file" : "a skill"}</h2><p>Read it here, then edit when you need to.</p></div>`;
     return;
   }
   const item = state.detail.item;
@@ -643,14 +613,13 @@ function renderDetail() {
   const tabs = [
     ["content", "Content"],
     ["files", "Files"],
-    ["details", "Details"],
-    ...(!isSkill ? [["map", "Scope map"]] : []),
   ];
-  const title = `<div class="detail-title-row${personal ? " skill-dialog-title" : ""}"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}${personal ? closeSkillButton() : !state.editing ? `<button class="icon-button ghost close-file" data-action="back" aria-label="Close file" title="Close file">${icon("close")}</button>` : ""}</div>`;
-  target.innerHTML = `${personal ? title : ""}<div class="detail-top">
-    ${!personal && !state.editing ? `<button class="mobile-back ghost" data-action="back">${icon("back")}Back to list</button>` : ""}
-    ${personal ? "" : title}
-    <div class="detail-source">${esc(itemSource(item) || scopeName(item.scope))}${item.appProvided ? " · App-provided" : ""}${registration ? " · Pending registration" : !item.writable ? " · Read-only" : ""}</div>
+  const filePath = state.loaded?.path || item.path;
+  const title = `<div class="detail-title-row${modal ? " file-dialog-title" : ""}"><div class="detail-title-text"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2><p class="detail-file-path mono" title="${esc(filePath)}">${esc(shortPath(filePath))}</p></div>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}${modal || !state.editing ? closeFileButton() : ""}</div>`;
+  target.innerHTML = `${modal ? title : ""}<div class="detail-top">
+    ${!modal && !state.editing ? `<button class="mobile-back ghost" data-action="back">${icon("back")}Back to list</button>` : ""}
+    ${modal ? "" : title}
+    ${!item.writable ? `<p class="field-help">${registration ? "Pending registration" : "Read-only"}</p>` : ""}
     ${isSkill && item.description && !state.editing ? `<p class="detail-description">${esc(item.description.length > 220 ? `${item.description.slice(0, 220)}…` : item.description)}</p>${item.description.length > 220 ? `<details class="description-disclosure"><summary>Full description</summary><p>${esc(item.description)}</p></details>` : ""}` : ""}
     ${!state.editing ? `<div class="detail-actions">${primaryAction ? `<button class="primary" data-action="${primaryAction[0]}">${primaryAction[1]}</button>` : ""}${item.library?.status === "registered" ? '<button data-action="skill-connections">Manage clients</button>' : ""}<details class="more-actions"><summary>More actions</summary><div class="more-action-items"><button data-action="history">View history</button>${isSkill ? '<button data-action="similar">Find similar skills</button>' : ""}${isSkill && (item.writable || adoption) ? '<button data-action="copy">Create personal copy</button>' : ""}${item.scope === "personal" && item.writable ? '<button class="danger" data-action="retire">Retire skill</button>' : ""}</div></details></div>` : ""}
     </div>
@@ -658,22 +627,6 @@ function renderDetail() {
     <div class="tab-panel" id="tab-panel" ${!state.editing && !auxiliary ? `role="tabpanel" aria-labelledby="tab-${state.tab}" tabindex="0"` : 'role="region" aria-labelledby="detail-title"'}></div>`;
   renderTab();
   restoreFocus(savedFocus);
-}
-
-function fileLocations(item) {
-  return `<section class="file-locations">${!skillItem(item) ? `<dl class="instruction-properties"><div><dt>Scope</dt><dd>${esc(scopeName(item.scope))}</dd></div><div><dt>Client</dt><dd>${esc(item.client || "Depends on configuration")}</dd></div></dl>` : ""}<h3>Original file</h3><p class="source-path mono">${esc(shortPath(item.path))}</p><h3 class="section-label">Discovered locations</h3><ul class="locations">${(item.locations?.length ? item.locations : [item.path]).map((path) => `<li>${esc(shortPath(path))}</li>`).join("")}</ul>${(item.locations || []).length > 1 ? '<p class="field-help">These links share one original. An edit affects every link.</p>' : ""}${item.copiedFrom ? `<h3 class="section-label">Copy source</h3><p><strong>${esc(item.copiedFrom.name)}</strong> · ${esc(copiedSource(item.copiedFrom))}</p><p class="source-path mono">${esc(shortPath(item.copiedFrom.path))}</p><p class="field-help">Copied on ${esc(date(item.copiedFrom.copiedAt))}. This is an independent copy.</p>` : ""}</section>`;
-}
-
-function skillConnections(item) {
-  if (!item.library) return "";
-  const copy = {
-    native: ["Client or shared original", "Review adoption"],
-    pending: ["Pending library registration", "Review registration"],
-    registered: ["Personal library", "Manage clients"],
-  };
-  const [label, action] = copy[item.library.status] || [];
-  if (!label) return "";
-  return `<section class="file-locations"><h3>Connections</h3><p class="field-help">${label}</p>${item.library.status === "pending" || item.library.adoptable ? `<div><button data-action="skill-connections">${action}</button></div>` : ""}</section>`;
 }
 
 function renderTab() {
@@ -689,61 +642,47 @@ function renderTab() {
     if (state.editing) {
       target.innerHTML = `<div class="editor-toolbar"><div><span class="mono">${esc(state.file)}</span><span class="edit-status ${dirty() ? "dirty" : ""}" id="edit-status">${dirty() ? "Unsaved changes" : "No changes"}</span></div><div class="editor-toolbar-actions"><button data-action="preview-draft">Preview</button><button data-action="cancel-edit">Cancel</button><button class="primary" data-action="review" ${dirty() ? "" : "disabled"}>Review changes</button></div></div><label class="sr-only" for="editor">Content of ${esc(state.file)}</label><textarea class="editor" id="editor" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(state.draft)}</textarea>`;
     } else {
-      target.innerHTML = `${state.file !== "SKILL.md" ? `<div class="editor-toolbar"><span class="mono">${esc(state.file)}</span></div>` : ""}<article class="markdown">${/\.md$/i.test(state.file) ? markdown(state.loaded.content) : `<pre><code>${esc(state.loaded.content)}</code></pre>`}</article>`;
+      target.innerHTML = `<article class="markdown">${/\.md$/i.test(state.file) ? markdown(state.loaded.content) : `<pre><code>${esc(state.loaded.content)}</code></pre>`}</article>`;
     }
   } else if (state.tab === "files") {
     target.innerHTML = `<p class="field-help files-help">Scripts are shown as text, never executed.</p><div class="file-list">${state.detail.files.map((file) => `<button class="file-button ${state.file === file.path ? "current" : ""}" data-action="file" data-file="${esc(file.path)}"><span>${esc(file.path)}</span><small>${file.size < 1024 ? `${file.size} B` : `${(file.size / 1024).toFixed(1)} KB`}</small></button>`).join("")}</div>`;
-  } else if (state.tab === "details") {
-    target.innerHTML = `${skillConnections(item)}${skillItem(item) ? `<form id="metadata-form" class="detail-form"><label>Category<input name="category" list="categories" value="${esc(item.category || "")}" placeholder="For example, Development"></label><datalist id="categories">${[...new Set(state.data.skills.map((skill) => skill.category).filter(Boolean))].map((category) => `<option value="${esc(category)}">`).join("")}</datalist><label>Tags<input name="tags" value="${esc((item.tags || []).join(", "))}" placeholder="review, code, documentation"><span class="field-help">Separate tags with commas.</span></label><label class="checkbox-label"><input type="checkbox" name="favorite" ${item.favorite ? "checked" : ""}>Keep in favorites</label><p class="field-help">Organization is stored in this app.</p><div><button class="primary" type="submit">Save organization</button></div></form>` : ""}${fileLocations(item)}`;
   } else if (state.tab === "similar") {
     target.innerHTML = `<div class="auxiliary-heading"><button class="ghost" data-action="back-content">${icon("back")}Back to content</button><h3 id="detail-view-title" tabindex="-1">Similar skills</h3></div><p class="field-help files-help">Local text matches for your review. Files are never merged automatically.</p>${state.detail.similarities?.length ? state.detail.similarities.map((similar) => `<div class="similarity"><button class="ghost" data-action="select-any" data-id="${esc(similar.id)}">${esc(similar.name)}</button><p>${esc(similar.reason)}</p></div>`).join("") : '<div class="empty"><h3>No close matches found</h3><p>Text matching may miss skills with the same purpose.</p></div>'}`;
   } else if (state.tab === "history") {
     target.innerHTML = `<div class="auxiliary-heading"><button class="ghost" data-action="back-content">${icon("back")}Back to content</button><h3 id="detail-view-title" tabindex="-1">History</h3></div><p class="field-help files-help">${esc(state.file)} · Versions saved by this app.</p>${state.history.length ? state.history.map((revision) => `<div class="history-row"><div><p>${esc(date(revision.createdAt))}</p><small>${revision.content.length.toLocaleString("en")} ${revision.content.length === 1 ? "character" : "characters"}</small></div><button data-action="revision" data-id="${esc(revision.id)}">Review version</button></div>`).join("") : '<div class="empty"><h3>No saved versions yet</h3><p>Saving an edit preserves the previous version.</p></div>'}`;
-  } else if (state.tab === "map") renderMap(target);
+  }
 }
 
-function renderMap(target) {
-  const selected = state.detail.item;
-  const project = state.data.projects.find(
-    (item) => item.id === (state.projectId || selected.projectId),
-  );
-  const folder = project
-    ? `${project.path.replace(/\/$/, "")}/${state.mapDirectory}`.replace(
-        /\/$/,
-        "",
-      )
-    : "";
-  const imports =
-    selected.imports || state.loaded?.content.match(/^\s*@[^\s]+/gm) || [];
-  const items = state.data.instructions
-    .filter(
-      (item) =>
-        item.scope === "global" || (project && inProject(item, project.id)),
-    )
-    .filter(
-      (item) =>
-        !state.mapDirectory ||
-        item.scope === "global" ||
-        (item.locations || [item.path]).some((location) => {
-          const parent = location
-            .replace(/\/[^/]+$/, "")
-            .replace(/\/\.claude$/, "");
-          return folder === parent || folder.startsWith(`${parent}/`);
-        }),
-    )
-    .sort((a, b) =>
-      a.scope === "global" && b.scope !== "global"
-        ? -1
-        : b.scope === "global" && a.scope !== "global"
-          ? 1
-          : a.path.split("/").length - b.path.split("/").length ||
-            a.path.localeCompare(b.path),
-    );
-  target.innerHTML = `<p class="scope-status">Discovered scope. Session loading is not verified.</p><h3>${project ? esc(project.name) : "Global instructions"}</h3><p class="field-help">${project ? "From global defaults to project folders." : "Select a project to see its files alongside global instructions."}</p><div class="instruction-map section-label">${project ? `<label>Working directory<input id="map-directory" value="${esc(state.mapDirectory)}" placeholder="Leave blank to see the whole project"></label><div><button data-action="map-filter">View folder scope</button></div><p class="field-help">Choose a folder to see its ancestor instructions.</p>` : ""}${items.map((item) => `<div class="instruction-node ${item.scope === "project" ? "nested" : ""}"><strong>${esc(scopeName(item.scope))} · ${esc(item.client || "Client depends on configuration")}</strong><p>${esc(shortPath(item.path))}</p><button data-action="select" data-id="${esc(item.id)}">${esc(item.name)}</button></div>`).join("")}</div><details class="scope-help"><summary>How scope works</summary><p>Loading depends on the client, version, configuration, and working directory.</p><p>Codex uses global instructions and instructions along the project path. Claude has its own rules for CLAUDE.md, AGENTS.md, and imports. A file in a nested folder does not necessarily apply to every folder.</p></details>${
-    imports.length
-      ? `<h3>Declared imports</h3><ul class="locations">${imports.map((value) => `<li>${esc(value.trim())}</li>`).join("")}</ul><p class="field-help">References found in the text; loading is not verified.</p>`
-      : ""
-  }`;
+function showInstructionLocations(projectId = state.projectId, directory = "") {
+  const project = state.data.projects.find(({ id }) => id === projectId);
+  const globalFiles = [];
+  const projectFiles = [];
+  for (const item of state.data.instructions) {
+    if (item.scope === "global") {
+      globalFiles.push({ item, paths: [shortPath(item.path)] });
+    } else if (project && inProject(item, project.id)) {
+      const paths = projectFilePaths(item, project).filter((file) => {
+        if (!directory) return true;
+        const parts = file.split("/").slice(0, -1);
+        if (parts.at(-1) === ".claude") parts.pop();
+        const parent = parts.join("/");
+        return !parent || directory === parent || directory.startsWith(parent + "/");
+      });
+      if (paths.length) projectFiles.push({ item, paths });
+    }
+  }
+  const section = (title, files) => `<section class="instruction-location-group"><h3>${esc(title)}</h3>${files.length
+    ? `<ul>${files.sort((a, b) => a.paths[0].localeCompare(b.paths[0], "en")).map(({ item, paths }) =>
+      `<li><button type="button" class="skill-row instruction-location" data-dialog="open-instruction" data-id="${esc(item.id)}"><span class="row-title">${esc(item.name)}${item.client ? `<small>${esc(item.client)}</small>` : ""}</span>${paths.map((path) => `<span class="project-file-path mono">${esc(path)}</span>`).join("")}</button></li>`).join("")}</ul>`
+    : '<p class="field-help">No instruction files found.</p>'}</section>`;
+  const projectTitle = directory === "." ? "Project instructions at the root" : directory ? `Project instructions for ${directory}` : "Project instructions";
+  const projects = state.data.projects.map(({ id, name }) => `<option value="${esc(id)}" ${id === project?.id ? "selected" : ""}>${esc(name)}</option>`).join("");
+  openDialog("Instruction locations", `<div class="instruction-locations">
+    <p class="field-help">The app found these files on disk. Your client determines which files it loads.</p>
+    ${projects ? `<form id="instruction-folder-form" class="instruction-folder-form"><div><label for="instruction-locations-project">Project</label><select id="instruction-locations-project" name="projectId"><option value="">Global only</option>${projects}</select></div>${project ? `<div><label for="map-directory">Project folder</label><input id="map-directory" name="folder" value="${esc(directory)}" placeholder="All folders" aria-describedby="instruction-folder-help" autocomplete="off"></div><button type="submit">Show instructions</button>${directory ? '<button type="submit" name="reset">Show all</button>' : ""}<p id="instruction-folder-help" class="field-help">Enter a relative path to include instructions in that folder and its parent folders. Use <code>.</code> for the project root.</p>` : ""}</form>` : ""}
+    ${project ? section(projectTitle, projectFiles) : ""}
+    ${section("Global instructions", globalFiles)}
+  </div>`, '<button data-dialog="close">Close</button>', { wide: true });
 }
 
 async function refresh({ preserve = true } = {}) {
@@ -832,16 +771,16 @@ async function selectItem(id, any = false) {
     }
     state.loading = false;
     render();
-    if (!skillDialog.open) transitionRegion(detailSelector());
+    if (!fileDialog.open) transitionRegion(detailSelector());
     $("#announcer").textContent = `Opened ${detail.item.name}`;
-    if (skillDialog.open) focusElement($("#detail-title", skillDialog));
+    if (fileDialog.open) focusElement($("#detail-title", fileDialog));
     else if (window.matchMedia("(max-width: 900px)").matches) {
       window.scrollTo({ top: 0, behavior: "instant" });
       focusElement($("#detail-title"));
     } else focusRow(id);
   } catch (error) {
     if (request !== state.request) return;
-    if (skillDialog.open) closeDetail();
+    if (fileDialog.open) closeDetail();
     else {
       state.loading = false;
       render();
@@ -1238,7 +1177,6 @@ async function saveChanges() {
 }
 
 async function loadHistory() {
-  if (metadataDirty() && !canLeave()) return;
   const selected = state.selected,
     file = state.file;
   const result = (
@@ -1291,7 +1229,7 @@ async function handleAction(button) {
     resetDetail();
     Object.assign(state, {
       projectId: action === "open-project" ? button.dataset.id : "",
-      query: "", source: "", category: "", tag: "", mapDirectory: "",
+      query: "", source: "", category: "", tag: "",
       filtersOpen: false, expandAll: false, collapseAll: false, listScroll: 0,
     });
     state.expanded.clear();
@@ -1361,7 +1299,6 @@ async function handleAction(button) {
       tag: "",
       query: "",
       projectId: "",
-      mapDirectory: "",
       filtersOpen: false,
       expandAll: false,
       collapseAll: false,
@@ -1397,6 +1334,7 @@ async function handleAction(button) {
   } else if (action === "new-skill") await newSkill();
   else if (action === "copy") await newSkill(true);
   else if (action === "new-instruction") newInstruction();
+  else if (action === "instruction-locations") showInstructionLocations();
   else if (action === "add-project") {
     if (!canLeave()) return;
     openDialog(
@@ -1405,27 +1343,12 @@ async function handleAction(button) {
       "",
       { action: "project" },
     );
-  } else if (action === "map-filter") {
-    state.mapDirectory = $("#map-directory")
-      .value.trim()
-      .replace(/^\.\//, "")
-      .replace(/\/$/, "");
-    if (
-      state.mapDirectory.startsWith("/") ||
-      state.mapDirectory.split("/").includes("..")
-    ) {
-      notify("Use a relative folder path within the project.", true);
-      return;
-    }
-    renderTab();
   } else if (action === "tab") {
-    if (metadataDirty() && !canLeave()) return;
     state.tab = button.dataset.tab;
     renderDetail();
     focusElement(document.getElementById(`tab-${state.tab}`));
     transitionRegion("#tab-panel");
   } else if (action === "similar") {
-    if (metadataDirty() && !canLeave()) return;
     state.tab = "similar";
     renderDetail();
     focusElement($("#detail-view-title"));
@@ -1435,7 +1358,6 @@ async function handleAction(button) {
     focusElement($("#tab-content"));
   } else if (action === "file") await selectFile(button.dataset.file);
   else if (action === "edit") {
-    if (metadataDirty() && !canLeave()) return;
     if (!state.loaded) return;
     state.editing = true;
     state.tab = "content";
@@ -1459,7 +1381,6 @@ async function handleAction(button) {
   else if (action === "revision") reviewRevision(button.dataset.id);
   else if (action === "retire") retire();
   else if (action === "favorite") {
-    if (metadataDirty() && !canLeave()) return;
     const item = state.detail.item;
     await api("metadata", {
       id: item.id,
@@ -1542,7 +1463,6 @@ document.addEventListener("change", async (event) => {
       tag: "",
       query: "",
       projectId: "",
-      mapDirectory: "",
       filtersOpen: false,
       expandAll: false,
       collapseAll: false,
@@ -1562,7 +1482,6 @@ document.addEventListener("change", async (event) => {
   if (map[event.target.id]) {
     const savedFocus = rememberFocus();
     state[map[event.target.id]] = event.target.value;
-    if (event.target.id === "project-filter") state.mapDirectory = "";
     renderFilters();
     renderList();
     if (state.tab === "map") renderTab();
@@ -1572,39 +1491,26 @@ document.addEventListener("change", async (event) => {
     $("#instruction-project-fields").hidden = event.target.value !== "project";
 });
 
-document.addEventListener("submit", async (event) => {
-  if (event.target.id !== "metadata-form") return;
-  event.preventDefault();
-  const form = event.target,
-    button = $('[type="submit"]', form);
-  button.disabled = true;
-  try {
-    const payload = {
-      id: state.selected,
-      category: form.elements.category.value.trim(),
-      tags: [
-        ...new Set(
-          form.elements.tags.value
-            .split(",")
-            .map((tag) => tag.trim())
-            .filter(Boolean),
-        ),
-      ],
-      favorite: form.elements.favorite.checked,
-    };
-    await api("metadata", payload);
-    Object.assign(state.detail.item, payload);
-    await refresh();
-    notify("Organization saved.");
-  } catch (error) {
-    notify(error.message, true);
-  } finally {
-    button.disabled = false;
-  }
-});
-
 dialog.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (event.target.id === "instruction-folder-form") {
+    event.preventDefault();
+    const field = event.target.elements.folder;
+    if (!field) return;
+    const input = event.submitter?.name === "reset" ? "" : field.value.trim().replaceAll("\\", "/");
+    const parts = input.split("/");
+    if (/^(?:\/|[a-z]:)/i.test(input) || parts.includes("..")) {
+      const error = $("#dialog-error", dialog);
+      error.textContent = "Enter a relative folder path within the project.";
+      error.hidden = false;
+      focusElement(field);
+      return;
+    }
+    const directory = input ? parts.filter((part) => part && part !== ".").join("/") || "." : "";
+    showInstructionLocations(event.target.elements.projectId.value, directory);
+    focusElement($("#map-directory", dialog));
+    return;
+  }
   const form = event.target,
     button = $('[type="submit"]', form);
   if (!button || button.disabled) return;
@@ -1707,6 +1613,13 @@ dialog.addEventListener("click", async (event) => {
     dialog.close();
     return;
   }
+  if (action === "open-instruction") {
+    if (!canLeave()) return;
+    dialog.close();
+    resetDetail();
+    await selectItem(button.dataset.id, true);
+    return;
+  }
   if (action === "connections-tab") {
     selectConnectionsTab(button.dataset.group);
     return;
@@ -1803,6 +1716,11 @@ function updateImportLinks(input) {
 
 dialog.addEventListener("change", (event) => {
   const input = event.target;
+  if (input.id === "instruction-locations-project") {
+    showInstructionLocations(input.value);
+    focusElement($("#instruction-locations-project", dialog));
+    return;
+  }
   if (input.hasAttribute("data-adoption")) updateImportLinks(input);
   if (input.name === "review-row") updateConnectionSubmit();
   if (!["selection-mode", "selection-client"].includes(input.name)) return;
@@ -1823,7 +1741,7 @@ dialog.addEventListener("change", (event) => {
 document.addEventListener("keydown", (event) => {
   if (
     event.key === "/" &&
-    !dialog.open && !skillDialog.open &&
+    !dialog.open && !fileDialog.open &&
     !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)
   ) {
     event.preventDefault();
@@ -1864,13 +1782,13 @@ dialog.addEventListener("close", () => {
   });
 });
 
-skillDialog.addEventListener("cancel", (event) => {
+fileDialog.addEventListener("cancel", (event) => {
   event.preventDefault();
   closeDetail();
 });
 
 window.addEventListener("beforeunload", (event) => {
-  if (dirty() || metadataDirty()) {
+  if (dirty()) {
     event.preventDefault();
     event.returnValue = "";
   }

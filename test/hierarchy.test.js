@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHierarchy, renderHierarchy } from '../public/hierarchy.js';
+import { buildHierarchy, projectFilePaths, renderHierarchy } from '../public/hierarchy.js';
 
 const projects = [
   { id: 'outer', name: 'repo', path: '/repo' },
@@ -29,6 +29,15 @@ const shared = {
   ]
 };
 const flatten = (node) => [...node.leaves, ...node.children.flatMap(flatten)];
+
+test('project list paths describe where the original is discovered in the selected project', () => {
+  const paths = { ...shared, discoveredAt: [...shared.discoveredAt,
+    { path: '/repo/another/skills/review/SKILL.md', projectId: 'outer' },
+    { path: '/repo-other/skills/review/SKILL.md', projectId: 'outer' }
+  ] };
+  assert.deepEqual(projectFilePaths(paths, projects[0]), ['another/skills/review/SKILL.md', 'skills/review/SKILL.md']);
+  assert.deepEqual(projectFilePaths(paths, projects[1]), ['skills/link/SKILL.md']);
+});
 
 test('hierarchy uses exact occurrence provenance across nested projects and shared originals', () => {
   const roots = buildHierarchy([shared], projects, { section: 'projects' });
