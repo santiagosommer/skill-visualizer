@@ -45,3 +45,36 @@ test('serves the extracted browser module under the existing security policy', a
   assert.match(response.headers.get('content-security-policy'), /script-src 'self'/);
   assert.match(await response.text(), /export function markdown/);
 });
+
+
+test('external links can open the app document but cannot read local data or mutate it', async t => {
+  const app = await setup(t);
+  const request = (pathname, headers, method = 'GET') => new Promise((resolve, reject) => {
+    const req = http.request(app.url + pathname, { method, headers }, res => {
+      res.resume();
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers }));
+    });
+    req.on('error', reject);
+    req.end(method === 'POST' ? '{}' : undefined);
+  });
+  const headers = {
+    'sec-fetch-site': 'cross-site',
+    'sec-fetch-mode': 'navigate',
+    'sec-fetch-dest': 'document'
+  };
+  for (const pathname of ['/', '/index.html']) {
+    const response = await request(pathname, headers);
+    assert.equal(response.status, 200);
+    assert.match(response.headers['content-type'], /text\/html/);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+  }
+  for (const pathname of ['/api/session', '/api/overview', '/app.js']) {
+    assert.equal((await request(pathname, headers)).status, 403);
+  }
+  assert.equal((await request('/', { ...headers, 'sec-fetch-dest': 'iframe' })).status, 403);
+  assert.equal((await request('/', { ...headers, 'sec-fetch-mode': 'cors' })).status, 403);
+  assert.equal((await request('/', { ...headers, origin: 'https://example.com' })).status, 403);
+  const { token } = await (await fetch(app.url + '/api/session')).json();
+  assert.equal((await request('/api/metadata', { ...headers, 'content-type': 'application/json', 'x-session-token': token }, 'POST')).status, 403);
+  assert.equal(app.writes(), 0);
+});

@@ -326,3 +326,42 @@ test('copy removes installed files and aliases when provenance persistence fails
   const copied = await store.copySkill({ id, name: 'failed-copy', target: 'shared' });
   assert.equal((await store.detail(copied.id)).item.copiedFrom.name, 'review-code');
 });
+
+test('project discovery has no entry cutoff and recognizes skills outside client roots', async t => {
+  const { store, homeDir } = await setup(t);
+  const projectPath = path.join(homeDir, 'large-project');
+  const noise = path.join(projectPath, 'a-documents');
+  await fs.mkdir(noise, { recursive: true });
+  for (let offset = 0; offset < 8100; offset += 100) {
+    await Promise.all(Array.from({ length: 100 }, (_, index) =>
+      fs.writeFile(path.join(noise, `document-${offset + index}.md`), Buffer.from([0]))
+    ));
+  }
+  await write(path.join(projectPath, 'z-tools/.kiro/skills/review/SKILL.md'), fixture('kiro-review'));
+  await write(path.join(projectPath, 'z-tools/custom-workflow/SKILL.md'), fixture('custom-review'));
+  await write(path.join(projectPath, 'z-tools/AGENTS.md'), '# Instructions');
+  await write(path.join(projectPath, 'node_modules/package/skills/skipped/SKILL.md'), fixture('dependency'));
+  await store.addProject({ path: projectPath });
+  const overview = await store.overview();
+  assert.deepEqual(overview.skills.map(item => item.name).sort(), ['custom-review', 'kiro-review']);
+  assert.equal(overview.instructions.length, 1);
+  assert.deepEqual(overview.warnings, []);
+});
+
+test('nested skills folders follow directory aliases without cycles or writable external targets', async t => {
+  const { store, homeDir } = await setup(t);
+  const projectPath = path.join(homeDir, 'linked-project');
+  const skills = path.join(projectPath, 'packages/tool/skills');
+  const outside = path.join(homeDir, 'outside-review');
+  await write(path.join(outside, 'SKILL.md'), fixture('external-review'));
+  await write(path.join(skills, 'local/SKILL.md'), fixture('local-review'));
+  await fs.symlink(outside, path.join(skills, 'external'));
+  await fs.symlink(skills, path.join(skills, 'cycle'));
+  await store.addProject({ path: projectPath });
+  const overview = await store.overview();
+  assert.equal(overview.skills.length, 2);
+  const external = overview.skills.find(item => item.name === 'external-review');
+  assert.equal(external.writable, false);
+  assert.equal(overview.skills.find(item => item.name === 'local-review').writable, true);
+  await assert.rejects(store.saveFile({ id: external.id, file: 'SKILL.md', content: 'No', version: '' }), { status: 403 });
+});

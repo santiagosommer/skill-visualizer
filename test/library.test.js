@@ -187,3 +187,34 @@ test('copy rewrites the freshly copied content and records provenance after inst
     copiedAt: '2026-11-30T12:00:00.000Z'
   });
 });
+
+
+test('selection reuses discovery while file reads stay live and refresh rescans', async () => {
+  const { library, ports } = await fixture();
+  let scans = 0;
+  const scan = ports.discovery.scan;
+  ports.discovery.scan = async state => { scans++; return scan(state); };
+  ports.workspace.fileList = async () => [{ path: 'SKILL.md', size: 5 }];
+  await library.overview();
+  await library.detail('skill');
+  assert.equal((await library.readFile('skill', 'SKILL.md')).content, 'first');
+  await library.history('skill', 'SKILL.md');
+  assert.equal(scans, 1);
+  ports.workspace.readFile = async () => ({ content: 'External edit', version: 'v2', path: '/skill/SKILL.md' });
+  assert.equal((await library.readFile('skill', 'SKILL.md')).content, 'External edit');
+  assert.equal(scans, 1);
+  await library.overview();
+  assert.equal(scans, 2);
+});
+
+test('writes rediscover permissions even after a catalog has been cached', async () => {
+  const { library, item, ports } = await fixture();
+  let scans = 0;
+  const scan = ports.discovery.scan;
+  ports.discovery.scan = async state => { scans++; return scan(state); };
+  await library.overview();
+  item.writable = false;
+  ports.workspace.readFile = () => assert.fail('Readonly source must not be touched');
+  await assert.rejects(library.saveFile({ id: 'skill', file: 'SKILL.md', content: 'draft', version: 'v1' }), { status: 403 });
+  assert.equal(scans, 2);
+});

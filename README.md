@@ -46,11 +46,13 @@ Linked skill directories are supported. An individually linked `SKILL.md` is ski
 
 ## Source files and app data
 
+Navigation reuses the discovered catalog. Opening a file reads its current content from disk. Use Refresh files to discover added or removed skills and update catalog descriptions. Writes still perform a fresh discovery and validate permissions, physical paths and versions.
+
 Source files remain authoritative. Changes made in another editor are detected before a save. If the file changed, review the current file and your draft before trying again.
 
 The app stores its metadata, saved revisions, and retired files in `.data/`. Back up this directory to keep your categories, favorites, history, and retired skills. Do not delete it to reset a filter. App data is excluded from Git.
 
-History keeps up to 100 previous versions per file. The text editor accepts UTF-8 files up to 2 MB. Copies are limited to 40 MB and 1500 entries. Discovery has no fixed folder-depth limit. Each scan root has an 8000-entry limit; the interface reports when a scan reaches it. Dependency and generated folders are skipped.
+History keeps up to 100 previous versions per file. The text editor accepts UTF-8 files up to 2 MB. Copies are limited to 40 MB and 1500 entries. Discovery has no fixed folder-depth or entry-count limit. Each project is traversed once using directory entries. It reads only SKILL.md and recognized instruction files, including skills outside client-specific folders such as .kiro/skills. Directory links are followed inside skills folders, with cycle checks. Dependency and generated folders are skipped. Other Markdown files remain supporting documents; they are not automatically treated as skills.
 
 Plugin caches, system skills, and synced skills are treated as read-only. A file in a plugin cache does not prove that the plugin is enabled. Likewise, the instruction map shows discovered files and scopes. It does not prove what an existing agent session loaded. Client versions and settings can affect discovery.
 
@@ -92,7 +94,7 @@ flowchart TD
 | `server.js`, `lib/store.js` | Read configuration. Create and connect implementations. Start the loopback server. | No maintenance rules or HTTP routing. |
 | `lib/application/library.js` | Authorize maintenance operations. Serialize writes. Check versions. Save history. Commit metadata, projects and archives. | No filesystem, HTTP, environment or adapter imports. |
 | `lib/domain/skills.js` | Parse skill fields. Validate content and metadata. Determine source access. Compare skills. Prepare skill text. | Pure functions. No I/O or mutable shared state. |
-| `lib/adapters/discovery.js` | Scan configured sources. Resolve and group originals. Report inaccessible paths and scan limits. | Reads files and the supplied state snapshot. Does not mutate sources. |
+| `lib/adapters/discovery.js` | Scan configured sources. Resolve and group originals. Report inaccessible paths. | Reads files and the supplied state snapshot. Does not mutate sources. |
 | `lib/adapters/workspace.js` | Read and replace source files. Install, copy, retire and restore folders. Resolve project and instruction destinations. | Enforces physical path boundaries, exclusive creation and rollback. Does not own metadata or history rules. |
 | `lib/adapters/local-data.js` | Read and atomically persist app state and revisions. | Does not decide which changes are allowed. |
 | `lib/adapters/http.js` | Route requests. Check host, origin and session token. Serve public assets. Encode errors. | Receives the library. Does not construct it. |
