@@ -21,6 +21,9 @@ await put('.claude/skills/write-documentation/SKILL.md', skill('write-documentat
 await put('.codex/skills/prepare-meeting/SKILL.md', skill('prepare-meeting', 'Prepare an agenda with context, decisions, and open questions.', '## Input\n\nObjective and participants.\n\n## Output\n\n- Brief agenda\n- Required decisions\n- Open questions'));
 await put('.agents/skills/refine-idea/SKILL.md', skill('refine-idea', 'Refine an idea through questions until its scope is clear.', '## Procedure\n\nAsk about the problem before proposing a solution.\n\nSummarize agreements and open questions after each round.'));
 await put('.codex/plugins/cache/example/1.0/skills/audit-accessibility/SKILL.md', skill('audit-accessibility', 'Review keyboard navigation, contrast, and interface labels.', '## Review\n\nCheck visible focus, semantics, and error states.'));
+await put('.codex/plugins/cache/example/1.0/.claude-plugin/plugin.json', '{"name":"accessibility-tools"}');
+await put('.codex/plugins/cache/openai-curated-remote/sample-tools/1.0/skills/sample-review/SKILL.md', skill('sample-review', 'Example app-provided skill.', '## Review\n\nRead the sample files.'));
+await put('.codex/plugins/cache/example/1.0/README.md', '# Accessibility tools\n\nSkills and resources for interface reviews.\n');
 await put('.codex/AGENTS.md', '# Working agreements\n\nUse short sentences. Verify changes before delivery.\n');
 await put('.claude/CLAUDE.md', '# Preferences\n\nExplain important decisions and preserve code names.\n');
 await put('projects/my-app/AGENTS.md', '# My application\n\nRun `npm test` after changing the code.\n');

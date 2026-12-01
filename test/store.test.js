@@ -365,3 +365,55 @@ test('nested skills folders follow directory aliases without cycles or writable 
   assert.equal(overview.skills.find(item => item.name === 'local-review').writable, true);
   await assert.rejects(store.saveFile({ id: external.id, file: 'SKILL.md', content: 'No', version: '' }), { status: 403 });
 });
+
+test('known plugin contents include manifests and supporting files while external links and traversal stay blocked', async t => {
+  const { store, homeDir } = await setup(t);
+  const root = path.join(homeDir, '.codex/plugins/cache/provider/example/1');
+  await write(path.join(root, 'skills/review/SKILL.md'), fixture('plugin-review'));
+  await write(path.join(root, '.claude-plugin/plugin.json'), '{"name":"example"}');
+  await write(path.join(root, 'commands/review.md'), '# Command');
+  await write(path.join(root, '.openclaw/skills/nested/SKILL.md'), fixture('nested'));
+  await write(path.join(root, 'alternate/SKILL.md'), fixture('alternate'));
+  await write(path.join(homeDir, 'private.txt'), 'Outside plugin');
+  await fs.symlink(path.join(homeDir, 'private.txt'), path.join(root, 'external.txt'));
+  await fs.symlink(root, path.join(root, 'cycle'));
+  const overview = await store.overview();
+  const item = overview.skills.find(value => value.name === 'plugin-review');
+  assert.ok(overview.skills.every(value => value.plugin?.id === item.plugin.id));
+  assert.equal(item.plugin.name, 'example');
+  assert.equal(item.plugin.path, root);
+  const contents = await store.pluginFiles(item.id);
+  assert.deepEqual(contents.files.map(file => file.path).sort(), ['.claude-plugin/plugin.json', '.openclaw/skills/nested/SKILL.md', 'alternate/SKILL.md', 'commands/review.md', 'skills/review/SKILL.md']);
+  assert.equal((await store.readPluginFile(item.id, '.claude-plugin/plugin.json')).content, '{"name":"example"}');
+  await assert.rejects(store.readPluginFile(item.id, '../private.txt'), { status: 400 });
+  await assert.rejects(store.readPluginFile(item.id, 'external.txt'), { status: 403 });
+  const personal = await create(store);
+  await assert.rejects(store.pluginFiles(personal.id), { status: 403 });
+});
+
+test('app-provided origins use known canonical Codex providers and system sources without implying authorship', async t => {
+  const { store, homeDir } = await setup(t);
+  const providers = ['openai-bundled', 'openai-curated', 'openai-curated-remote', 'openai-primary-runtime'];
+  for (const provider of providers)
+    await write(path.join(homeDir, `.codex/plugins/cache/${provider}/sample/1/skills/review/SKILL.md`), fixture(provider));
+  const appFolder = path.join(homeDir, '.codex/plugins/cache/openai-curated-remote/sample/1/skills/review');
+  await fs.mkdir(path.join(homeDir, '.agents/skills'), { recursive: true });
+  await fs.symlink(appFolder, path.join(homeDir, '.agents/skills/app-alias'));
+  await write(path.join(homeDir, '.codex/skills/.system/helper/SKILL.md'), fixture('system-helper'));
+  await write(path.join(homeDir, '.codex/skills/synced/review/SKILL.md'), fixture('synced-review'));
+  await write(path.join(homeDir, '.codex/plugins/cache/openai-custom/sample/1/skills/review/SKILL.md'), fixture('custom-provider'));
+  await write(path.join(homeDir, '.claude/plugins/cache/openai-curated-remote/sample/1/skills/review/SKILL.md'), fixture('other-client'));
+  await create(store);
+  const items = (await store.overview()).skills;
+  for (const name of [...providers, 'system-helper']) {
+    const item = items.find(value => value.name === name);
+    assert.equal(item.appProvided, true);
+    assert.equal(item.writable, false);
+  }
+  for (const name of ['synced-review', 'custom-provider', 'other-client', 'review-code'])
+    assert.equal(items.find(value => value.name === name).appProvided, false);
+  const app = items.find(value => value.name === 'openai-curated-remote');
+  assert.equal(app.plugin.provider, 'openai-curated-remote');
+  assert.equal(app.locations.length, 2);
+  assert.equal(items.filter(item => item.appProvided).length, 5);
+});

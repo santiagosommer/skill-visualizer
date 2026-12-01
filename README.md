@@ -38,6 +38,8 @@ The library groups links to the same original. It keeps independent copies separ
 
 Use the personal views for favorites and uncategorized skills. Open Filters for source, category and tag filters. Active filters stay visible when the controls are collapsed.
 
+Plugins & system groups discovered plugin skills by plugin and version. Use Custom & third-party (the default), App-provided, or All to separate known Codex distributions from other sources. The other sources can include your own plugins and third-party plugins; the app does not infer authorship. Opening a plugin loads its file hierarchy, including manifests and supporting files. Select a text file to read it without editing the plugin. Binary files are listed but cannot be previewed as text. External links are excluded.
+
 The selected file has one primary action. Details contains organization and source locations. More actions contains history, similar skills, copying and retirement where available. Editing expands the workspace. Review changes before saving, or cancel to return to the list.
 
 Press `/` to focus search. Press Command-S or Control-S while editing to review changes. Use arrow keys, Home and End to move between detail tabs.
@@ -48,7 +50,7 @@ Linked skill directories are supported. An individually linked `SKILL.md` is ski
 
 The interface opens before discovery finishes. Files appear in batches while the scan continues in the background. Existing files remain usable during a refresh. No depth or entry-count limit is applied.
 
-Projects shows skills and instruction files together in a folder tree. Instructions shows global and project instructions in their hierarchy. Use Tree or List to switch views. Search preserves the ancestor folders of matching files. Linked locations can appear in several branches and open the same original. This hierarchy describes discovered files, not a running agent session.
+My skills shows personal skills under their source folders, including linked locations. Favorites and organization filters apply to both Tree and List. Projects opens with a project chooser. Select a project to see its skills and instruction files, with search, filters and Tree/List controls. Use Projects above the project name to return to the chooser. Instructions shows global and project instructions in their hierarchy. Use Tree or List to switch views. Branches start collapsed. Expand all and Collapse all control the current tree. Search preserves the ancestor folders of matching files. Linked locations can appear in several branches and open the same original. This hierarchy describes discovered files, not a running agent session.
 
 Navigation reuses the discovered catalog. Opening a file reads its current content from disk. Use Refresh files to discover added or removed skills and update catalog descriptions. Writes still perform a fresh discovery and validate permissions, physical paths and versions.
 

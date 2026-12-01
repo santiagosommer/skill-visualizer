@@ -12,6 +12,8 @@ GET `/api/session` returns `{token}`. POST requests require `Content-Type: appli
 | `/api/overview` | None | `{skills, instructions, projects, archives, warnings}` |
 | `/api/detail` | `id` | `{item, files, similarities}` |
 | `/api/file` | `id`, `file` | `{content, version, path}` |
+| `/api/plugin-files` | Skill `id` from a known plugin | `{plugin, files}` |
+| `/api/plugin-file` | Skill `id`, plugin-relative `file` | `{content, path}` |
 | `/api/history` | `id`, `file` | `{revisions}` |
 
 `/api/catalog` starts discovery when needed and returns immediately. `scan` contains `{status, revision, error}`. Status is `scanning`, `complete` or `error`. Poll with the last revision to avoid retransmitting unchanged data. Stop polling at completion or error. Known files stay usable during refresh. `/api/overview` still waits for a complete scan.
@@ -41,13 +43,15 @@ Instruction `scope` is `global` or `project`. `client` is `codex` or `claude`. `
 
 ## Records
 
-A skill includes `id`, `kind`, `name`, `description`, `path`, `source`, `scope`, `writable`, `locations`, `projectIds`, `category`, `tags`, `favorite`, `content` and `hash`. `projectId` identifies its initial project when present. Scope is `personal`, `project`, `plugin` or `system`. A personal copy can include `copiedFrom: {name, path, source, copiedAt}`.
+A skill includes `id`, `kind`, `name`, `description`, `path`, `source`, `scope`, `writable`, `locations`, `projectIds`, `category`, `tags`, `favorite`, `appProvided`, `content` and `hash`. `projectId` identifies its initial project when present. Scope is `personal`, `project`, `plugin` or `system`. A personal copy can include `copiedFrom: {name, path, source, copiedAt}`.
 
 An instruction includes `id`, `kind`, `name`, `path`, `source`, `scope`, `writable`, `locations`, `projectIds`, `client` and `imports`. Scope is `global`, `project` or `system`. `projectId` can also be present.
 
 A project contains `{id, name, path}`. A public archive contains `{id, skillId, name, originalPath, originalParent, retiredAt, locations}`. Internal archive directory and alias records are not returned.
 
 Skills and instructions include `discoveredAt: [{path, scope, projectId?}]`. Each occurrence identifies the source through which a canonical file was found. Use this field for hierarchy placement. The `locations` and `projectIds` arrays are independent lists.
+
+Plugin records can include `plugin: {id, name, version, client, provider, appProvided, path}`. For Codex, the known `openai-bundled`, `openai-curated`, `openai-curated-remote` and `openai-primary-runtime` cache providers set `appProvided: true`. Canonical files under `~/.codex/skills/.system` also set it. Other sources set it to false; this does not imply personal authorship or plugin activation. Classification uses the physical source, including for linked skills. The plugin read endpoints accept a discovered skill ID and restrict access to its known plugin cache folder. They never enable writes. File listing skips dependency and generated folders and external links. Text reads use the existing UTF-8 and 2 MB checks.
 
 A supporting file contains `{path, size}`. A similarity contains `{id, name, reason, score}`. A revision contains `{id, createdAt, content}`.
 

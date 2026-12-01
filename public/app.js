@@ -14,6 +14,8 @@ const icons = {
   layers: '<path d="m12 3 10 5-10 5L2 8zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
   star: '<path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.8 9.7l6.4-.9z"/>',
   back: '<path d="m14 5-7 7 7 7M7 12h14"/>',
+  filters: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--bg)"/><circle cx="15" cy="17" r="2" fill="var(--bg)"/>',
+  chevron: '<path d="m7 10 5 5 5-5"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
 };
 const icon = (name) =>
@@ -45,11 +47,16 @@ const state = {
   },
   view: "tree",
   expanded: new Set(),
+  expandAll: false,
+  collapseAll: false,
   collapsed: new Set(),
   treeKey: null,
+  pluginFiles: new Map(),
+  pluginRevision: 0,
   scan: { status: "idle", revision: -1 },
   section: "personal",
   filter: "all",
+  pluginOrigin: "custom",
   query: "",
   source: "",
   category: "",
@@ -73,6 +80,14 @@ const state = {
   listWindowScroll: 0,
 };
 const dialog = $("#dialog");
+function transitionRegion(selector) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  $(selector)?.animate(
+    [{ opacity: 0.65, transform: "translateY(3px)" }, { opacity: 1, transform: "translateY(0)" }],
+    { duration: 160, easing: "cubic-bezier(0.25, 1, 0.5, 1)" },
+  );
+}
+
 let toastTimer;
 let dialogAction = null;
 let dialogContext = null;
@@ -182,9 +197,15 @@ const sections = [
   ["retired", "Retired", "archive"],
 ];
 
+function projectPickerVisible() {
+  return state.section === "projects" && !state.projectId;
+}
+
 function headingInfo() {
   return {
-    title: sections.find(([key]) => key === state.section)?.[1] || "My skills",
+    title: state.section === "projects" && state.projectId
+      ? state.data.projects.find((project) => project.id === state.projectId)?.name || "Project"
+      : sections.find(([key]) => key === state.section)?.[1] || "My skills",
     search: {
       personal: "Search my skills…",
       projects:
@@ -204,6 +225,8 @@ function rememberFocus(element = document.activeElement) {
     element,
     id: element.id,
     action: element.dataset.action,
+    view: element.dataset.view,
+    origin: element.dataset.origin,
     item: element.dataset.id,
     tab: element.dataset.tab,
     filter: element.dataset.filter,
@@ -227,6 +250,8 @@ function restoreFocus(saved) {
   const target = [...document.querySelectorAll("[data-action]")].find(
     (element) =>
       element.dataset.action === saved.action &&
+      element.dataset.view === saved.view &&
+      element.dataset.origin === saved.origin &&
       element.dataset.id === saved.item &&
       element.dataset.tab === saved.tab &&
       element.dataset.filter === saved.filter &&
@@ -276,6 +301,8 @@ function visibleItems() {
     items = items.filter((item) => item.scope === "personal");
   if (state.section === "plugins")
     items = items.filter((item) => ["plugin", "system"].includes(item.scope));
+  if (state.section === "plugins" && state.pluginOrigin !== "all")
+    items = items.filter((item) => state.pluginOrigin === "app" ? item.appProvided : !item.appProvided);
   if (state.section === "projects" && state.view === "tree")
     items = [...state.data.skills, ...state.data.instructions];
   if (state.section === "projects")
@@ -311,6 +338,9 @@ function visibleItems() {
         item.content,
         item.path,
         item.category,
+        item.plugin?.name,
+        item.plugin?.version,
+        item.plugin?.client,
         ...(item.tags || []),
       ]
         .join(" ")
@@ -341,9 +371,10 @@ function render() {
     `<button class="nav-button ${state.section === section ? "active" : ""}" data-action="nav" data-section="${section}" ${state.section === section ? 'aria-current="page"' : ""}>${icon(symbol)}<span>${title}</span></button>`;
   const createAction = {
     personal: ["new-skill", "Create skill"],
-    projects: ["add-project", "Add project"],
+    projects: projectPickerVisible() ? ["add-project", "Add project"] : null,
     instructions: ["new-instruction", "Create instructions"],
   }[state.section];
+  const project = state.section === "projects" && state.data.projects.find((item) => item.id === state.projectId);
   $("#app").innerHTML = `
     <div class="layout ${state.editing ? "is-editing" : ""}">
       <aside class="sidebar" aria-label="Main navigation">
@@ -354,15 +385,15 @@ function render() {
       </aside>
       <main class="workspace ${state.selected ? "showing-detail" : ""}" id="main">
         <header class="topbar">
-          <h1 id="section-title" tabindex="-1">${esc(info.title)}</h1>
-          <div class="search-wrap">${icon("search")}<label class="sr-only" for="search">${esc(info.search.replace("…", ""))}</label><input id="search" type="search" placeholder="${esc(info.search)}" value="${esc(state.query)}" autocomplete="off"><span class="search-shortcut" aria-hidden="true">/</span></div>
-          <button class="refresh ghost" data-action="refresh" aria-label="Refresh files" title="Refresh files">${icon("refresh")}</button>
+          ${project ? `<div class="project-heading"><button class="ghost project-back" data-action="project-picker">${icon("back")}Projects</button><h1 id="section-title" tabindex="-1">${esc(info.title)}</h1><p class="project-path mono">${esc(shortPath(project.path))}</p></div>` : `<h1 id="section-title" tabindex="-1">${esc(info.title)}</h1>`}
+          ${!projectPickerVisible() ? `<div class="search-wrap">${icon("search")}<label class="sr-only" for="search">${esc(info.search.replace("…", ""))}</label><input id="search" type="search" placeholder="${esc(info.search)}" value="${esc(state.query)}" autocomplete="off"><span class="search-shortcut" aria-hidden="true">/</span></div>
+          <button class="refresh ghost" data-action="refresh" aria-label="Refresh files" title="Refresh files">${icon("refresh")}</button>` : ""}
           ${createAction ? `<button class="primary section-create" data-action="${createAction[0]}">${icon("plus")}${createAction[1]}</button>` : ""}
         </header>
         <div id="scan-status" class="discovery-status" role="status"></div>
         <div id="filters"></div>
         <div id="scan-warnings"></div>
-        ${state.section === "retired" ? '<div id="archives" class="wide-content"></div>' : `<div class="content-split ${state.selected ? "has-selection" : ""}"><div class="library-list" id="library-list" aria-label="Discovered files"></div><section class="detail" id="detail" aria-label="File details"></section></div>`}
+        ${projectPickerVisible() ? '<div id="project-picker" class="project-picker wide-content" aria-label="Choose a project"></div>' : state.section === "retired" ? '<div id="archives" class="wide-content"></div>' : `<div class="content-split ${state.selected ? "has-selection" : ""}"><div class="library-list" id="library-list" aria-label="Discovered files"></div><section class="detail" id="detail" aria-label="File details"></section></div>`}
       </main>
     </div>`;
   renderScanStatus();
@@ -376,6 +407,10 @@ function render() {
 function renderFilters() {
   const target = $("#filters");
   if (!target) return;
+  if (projectPickerVisible()) {
+    target.innerHTML = "";
+    return;
+  }
   const search = $("#search");
   if (search) {
     search.placeholder = headingInfo().search;
@@ -396,12 +431,14 @@ function renderFilters() {
             : state.section === "plugins"
               ? ["plugin", "system"].includes(item.scope)
               : item.scope === "project" || item.projectIds?.length,
-        );
-  target.innerHTML = `<div class="filterbar">
-    ${["projects", "instructions"].includes(state.section) ? `<div class="local-views" role="group" aria-label="File view"><button data-action="view" data-view="tree" aria-pressed="${state.view === "tree"}">Tree</button><button data-action="view" data-view="list" aria-pressed="${state.view === "list"}">List</button></div>` : ""}
+        ).filter((item) => state.section !== "projects" || inProject(item, state.projectId));
+  target.innerHTML = `<div class="filterbar"><div class="browse-controls">
+    ${["personal", "projects", "instructions", "plugins"].includes(state.section) ? `<div class="local-views" role="group" aria-label="File view"><button data-action="view" data-view="tree" aria-pressed="${state.view === "tree"}">Tree</button><button data-action="view" data-view="list" aria-pressed="${state.view === "list"}">List</button></div>` : ""}
+    ${state.view === "tree" && ["personal", "projects", "instructions", "plugins"].includes(state.section) ? '<div class="tree-expansion" role="group" aria-label="Tree expansion"><button data-action="expand-all">Expand all</button><button data-action="collapse-all">Collapse all</button></div>' : ""}
+    </div>
     ${
       state.section === "personal"
-        ? `<div class="local-views" role="group" aria-label="Library view">${[
+        ? `<div class="local-views library-views" role="group" aria-label="Library view">${[
             ["all", "All"],
             ["favorites", "Favorites"],
             ["uncategorized", "Uncategorized"],
@@ -413,8 +450,9 @@ function renderFilters() {
             .join("")}</div>`
         : ""
     }
-    ${["projects", "instructions"].includes(state.section) ? `<label class="project-context">Project<select id="project-filter"><option value="">${state.section === "instructions" ? "All projects and global" : "All projects"}</option>${state.data.projects.map((project) => `<option value="${esc(project.id)}" ${state.projectId === project.id ? "selected" : ""}>${esc(project.name)}</option>`).join("")}</select></label>` : ""}
-    <details class="filter-disclosure" id="filter-disclosure" ${state.filtersOpen ? "open" : ""}><summary>Filters</summary><div class="filter-fields"><label>Source<select id="source-filter">${options(items.map(itemSource), state.source, "All sources")}</select></label>${
+    ${state.section === "plugins" ? `<div class="local-views library-views" role="group" aria-label="Plugin origin">${[["custom", "Custom & third-party"], ["app", "App-provided"], ["all", "All"]].map(([value, label]) => `<button data-action="plugin-origin" data-origin="${value}" aria-pressed="${state.pluginOrigin === value}">${label}</button>`).join("")}</div>` : ""}
+    ${state.section === "instructions" ? `<label class="project-context">Project<select id="project-filter"><option value="">${state.section === "instructions" ? "All projects and global" : "All projects"}</option>${state.data.projects.map((project) => `<option value="${esc(project.id)}" ${state.projectId === project.id ? "selected" : ""}>${esc(project.name)}</option>`).join("")}</select></label>` : ""}
+    <button class="filter-trigger" id="filter-trigger" data-action="toggle-filters" aria-expanded="${state.filtersOpen}" aria-controls="filter-fields">${icon("filters")}<span>Filters</span><span class="filter-count" hidden></span><span class="filter-chevron">${icon("chevron")}</span></button><div class="filter-fields" id="filter-fields" ${state.filtersOpen ? "" : "hidden"}><label>Source<select id="source-filter">${options(items.map(itemSource), state.source, "All sources")}</select></label>${
       state.section !== "instructions"
         ? `<label>Category<select id="category-filter">${options(
             items.map((item) => item.category),
@@ -426,17 +464,24 @@ function renderFilters() {
             "All tags",
           )}</select></label>`
         : ""
-    }</div></details>
+    }</div>
   </div><div class="filter-status"><div id="active-filters" class="active-filters"></div><span class="count" id="result-count"></span></div>`;
   renderActiveFilters();
-  $("#filter-disclosure")?.addEventListener("toggle", (event) => {
-    state.filtersOpen = event.target.open;
-  });
+
 }
 
 function renderActiveFilters() {
   const target = $("#active-filters");
   if (!target) return;
+  const filterCount = [state.source, state.category, state.tag].filter(Boolean).length;
+  const disclosure = $("#filter-trigger");
+  const count = $(".filter-count", disclosure || document);
+  disclosure?.classList.toggle("has-filters", filterCount > 0);
+  if (count) {
+    count.hidden = !filterCount;
+    count.textContent = String(filterCount);
+    count.setAttribute("aria-label", `${filterCount} active ${filterCount === 1 ? "filter" : "filters"}`);
+  }
   const chips = [
     ["query", state.query ? `Search: ${state.query}` : ""],
     ["source", state.source ? `Source: ${state.source}` : ""],
@@ -455,7 +500,20 @@ function renderActiveFilters() {
       : "");
 }
 
+function renderProjectPicker() {
+  const target = $("#project-picker");
+  if (!target) return;
+  const projects = [...state.data.projects].sort((a, b) => a.name.localeCompare(b.name, "en") || a.path.localeCompare(b.path));
+  target.innerHTML = projects.length
+    ? `<ul class="project-choices">${projects.map((project) => `<li><button class="project-choice" data-action="open-project" data-id="${esc(project.id)}">${icon("folder")}<span class="project-choice-copy"><strong>${esc(project.name)}</strong><span class="project-path mono">${esc(shortPath(project.path))}</span></span><span class="project-choice-arrow">${icon("chevron")}</span></button></li>`).join("")}</ul>`
+    : `<div class="empty project-empty"><h2>Add your first project</h2><p>Choose a repository folder to browse its skills and instructions.</p></div>`;
+}
+
 function renderList() {
+  if (projectPickerVisible()) {
+    renderProjectPicker();
+    return;
+  }
   if (state.section === "retired") {
     renderArchives();
     return;
@@ -465,21 +523,27 @@ function renderList() {
   const items = visibleItems();
   const tree =
     state.view === "tree" &&
-    ["projects", "instructions"].includes(state.section);
+    ["personal", "projects", "instructions", "plugins"].includes(state.section);
   if (tree) {
     $("#result-count").textContent =
-      `${items.length} ${items.length === 1 ? "file" : "files"}`;
+      `${items.length} ${state.section === "personal" ? (items.length === 1 ? "skill" : "skills") : items.length === 1 ? "file" : "files"}`;
     const nodes = buildHierarchy(items, state.data.projects, {
       section: state.section,
       projectId: state.projectId,
+      pluginFiles: state.pluginFiles,
     });
+    if (state.section === "plugins")
+      $("#result-count").textContent =
+        `${items.length} ${items.length === 1 ? "skill" : "skills"} in ${nodes.length} ${nodes.length === 1 ? "group" : "groups"}`;
     list.innerHTML =
-      `<p class="hierarchy-note">Discovered files, not verified session loading.</p>` +
+      `<p class="hierarchy-note">${state.section === "plugins" ? "Open a plugin to load its read-only files." : state.section === "personal" ? "Linked locations share one original." : "Discovered files, not verified session loading."}</p>` +
       (nodes.length
         ? renderHierarchy(nodes, {
             selected: state.selected,
             expanded: state.expanded,
             collapsed: state.collapsed,
+            expandAll: state.expandAll,
+            collapseAll: state.collapseAll,
             filtered: !!(
               state.query ||
               state.source ||
@@ -499,7 +563,7 @@ function renderList() {
   list.innerHTML = items
     .map(
       (item) =>
-        `<button class="skill-row ${state.selected === item.id ? "selected" : ""}" data-action="select" data-id="${esc(item.id)}" aria-pressed="${state.selected === item.id}"><span class="row-title">${esc(item.name)}${item.favorite ? '<span class="star" aria-label="Favorite">★</span>' : ""}</span><span class="row-description ${skillItem(item) ? "" : "mono"}">${esc(skillItem(item) ? item.description || shortPath(item.locations?.[0] || item.path) : shortPath(item.locations?.[0] || item.path))}</span><span class="row-meta"><span>${esc(itemSource(item) || scopeName(item.scope))}</span>${!item.writable ? '<span class="pill readonly">Read-only</span>' : ""}</span></button>`,
+        `<button class="skill-row ${state.selected === item.id ? "selected" : ""}" data-action="select" data-id="${esc(item.id)}" aria-pressed="${state.selected === item.id}"><span class="row-title">${esc(item.name)}${item.favorite ? '<span class="star" aria-label="Favorite">★</span>' : ""}</span><span class="row-description ${skillItem(item) ? "" : "mono"}">${esc(skillItem(item) ? item.description || shortPath(item.locations?.[0] || item.path) : shortPath(item.locations?.[0] || item.path))}</span><span class="row-meta"><span>${esc(itemSource(item) || scopeName(item.scope))}</span>${state.section === "plugins" ? `<span class="pill">${item.appProvided ? "App-provided" : "Custom & third-party"}</span>` : ""}${!item.writable ? '<span class="pill readonly">Read-only</span>' : ""}</span></button>`,
     )
     .join("");
 }
@@ -550,8 +614,8 @@ function renderDetail() {
   ];
   target.innerHTML = `<div class="detail-top">
     ${!state.editing ? `<button class="mobile-back ghost" data-action="back">${icon("back")}Back to list</button>` : ""}
-    <div class="detail-title-row"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}</div>
-    <div class="detail-source">${esc(itemSource(item) || scopeName(item.scope))}${!item.writable ? " · Read-only" : ""}</div>
+    <div class="detail-title-row"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}${!state.editing ? `<button class="icon-button ghost close-file" data-action="back" aria-label="Close file" title="Close file">${icon("close")}</button>` : ""}</div>
+    <div class="detail-source">${esc(itemSource(item) || scopeName(item.scope))}${item.appProvided ? " · App-provided" : ""}${!item.writable ? " · Read-only" : ""}</div>
     ${isSkill && item.description && !state.editing ? `<p class="detail-description">${esc(item.description.length > 220 ? `${item.description.slice(0, 220)}…` : item.description)}</p>${item.description.length > 220 ? `<details class="description-disclosure"><summary>Full description</summary><p>${esc(item.description)}</p></details>` : ""}` : ""}
     ${!state.editing ? `<div class="detail-actions">${item.writable ? '<button class="primary" data-action="edit">Edit file</button>' : isSkill ? '<button class="primary" data-action="copy">Create personal copy</button>' : ""}<details class="more-actions"><summary>More actions</summary><div class="more-action-items"><button data-action="history">View history</button>${isSkill ? '<button data-action="similar">Find similar skills</button>' : ""}${isSkill && item.writable ? '<button data-action="copy">Create personal copy</button>' : ""}${item.scope === "personal" && item.writable ? '<button class="danger" data-action="retire">Retire skill</button>' : ""}</div></details></div>` : ""}
     </div>
@@ -711,6 +775,7 @@ async function selectItem(id, any = false) {
     }
     state.loading = false;
     render();
+    transitionRegion("#detail");
     $("#announcer").textContent = `Opened ${detail.item.name}`;
     if (window.matchMedia("(max-width: 900px)").matches) {
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -904,10 +969,68 @@ function retire() {
 
 async function handleAction(button) {
   const action = button.dataset.action;
+  if (action === "open-project" || action === "project-picker") {
+    if (!canLeave()) return;
+    const previousProject = state.projectId;
+    resetDetail();
+    Object.assign(state, {
+      projectId: action === "open-project" ? button.dataset.id : "",
+      query: "", source: "", category: "", tag: "", mapDirectory: "",
+      filtersOpen: false, expandAll: false, collapseAll: false, listScroll: 0,
+    });
+    state.expanded.clear();
+    state.collapsed.clear();
+    render();
+    if (action === "project-picker")
+      focusElement([...document.querySelectorAll('[data-action="open-project"]')].find((item) => item.dataset.id === previousProject));
+    else focusElement($("#section-title"));
+    transitionRegion("#project-picker, .content-split");
+    return;
+  }
+  if (action === "plugin-origin") {
+    state.pluginOrigin = button.dataset.origin;
+    renderFilters();
+    renderList();
+    transitionRegion("#library-list");
+    return;
+  }
+  if (action === "toggle-filters") {
+    state.filtersOpen = !state.filtersOpen;
+    const fields = $("#filter-fields");
+    fields.hidden = !state.filtersOpen;
+    button.setAttribute("aria-expanded", String(state.filtersOpen));
+    if (state.filtersOpen) transitionRegion("#filter-fields");
+    return;
+  }
+  if (action === "expand-all" || action === "collapse-all") {
+    state.expandAll = action === "expand-all";
+    state.collapseAll = action === "collapse-all";
+    state.expanded.clear();
+    state.collapsed.clear();
+    renderList();
+    return;
+  }
+  if (action === "load-plugin") {
+    await loadPluginFiles(button.dataset.root, button.dataset.id, true);
+    return;
+  }
+  if (action === "plugin-file") {
+    const result = await api(
+      `plugin-file?id=${encodeURIComponent(button.dataset.id)}&file=${encodeURIComponent(button.dataset.file)}`,
+    );
+    openDialog(
+      button.dataset.file,
+      `<p class="field-help">Plugin file. Read-only.</p><article class="markdown">${/\.md$/i.test(button.dataset.file) ? markdown(result.content) : `<pre><code>${esc(result.content)}</code></pre>`}</article>`,
+      '<button data-dialog="close">Close</button>',
+      { wide: true },
+    );
+    return;
+  }
   if (action === "view") {
     state.view = button.dataset.view;
     renderFilters();
     renderList();
+    transitionRegion("#library-list");
     return;
   }
   if (action === "nav") {
@@ -923,10 +1046,13 @@ async function handleAction(button) {
       projectId: "",
       mapDirectory: "",
       filtersOpen: false,
+      expandAll: false,
+      collapseAll: false,
       listScroll: 0,
     });
     render();
     focusElement($("#section-title"));
+    transitionRegion(".content-split, #archives, #project-picker");
   } else if (action === "select" || action === "select-any") {
     state.treeKey = button.dataset.treeKey || null;
     await selectItem(button.dataset.id, action === "select-any");
@@ -986,6 +1112,7 @@ async function handleAction(button) {
     state.tab = button.dataset.tab;
     renderDetail();
     focusElement(document.getElementById(`tab-${state.tab}`));
+    transitionRegion("#tab-panel");
   } else if (action === "similar") {
     if (metadataDirty() && !canLeave()) return;
     state.tab = "similar";
@@ -1102,10 +1229,13 @@ document.addEventListener("change", async (event) => {
       projectId: "",
       mapDirectory: "",
       filtersOpen: false,
+      expandAll: false,
+      collapseAll: false,
       listScroll: 0,
     });
     render();
     focusElement($("#section-select"));
+    transitionRegion(".content-split, #archives, #project-picker");
     return;
   }
   const map = {
@@ -1375,6 +1505,10 @@ function applyCatalog(result) {
 async function beginDiscovery(restart = false) {
   const intent = ++discoveryIntent;
   clearTimeout(discoveryTimer);
+  if (restart) {
+    state.pluginRevision++;
+    state.pluginFiles.clear();
+  }
   const result = restart
     ? await api("refresh-library", {})
     : await api("catalog");
@@ -1406,12 +1540,40 @@ document.addEventListener("focusout", (event) => {
   }, 0);
 });
 
+async function loadPluginFiles(key, id, retry = false) {
+  if (!retry && state.pluginFiles.has(key)) return;
+  const revision = state.pluginRevision;
+  state.pluginFiles.set(key, { pending: true });
+  const saved = rememberFocus();
+  renderList();
+  restoreFocus(saved);
+  try {
+    const result = await api(`plugin-files?id=${encodeURIComponent(id)}`);
+    if (revision !== state.pluginRevision) return;
+    state.pluginFiles.set(key, result);
+  } catch (error) {
+    if (revision !== state.pluginRevision) return;
+    state.pluginFiles.set(key, { error: error.message });
+  }
+  const focus = rememberFocus();
+  rememberList();
+  renderList();
+  restoreList();
+  restoreFocus(focus);
+}
+
 document.addEventListener(
   "toggle",
   (event) => {
     const folder = event.target;
     if (!folder.isConnected || !folder.matches?.(".hierarchy-folder")) return;
     const key = folder.dataset.folder;
+    if (folder.open && folder.dataset.pluginId && !state.pluginFiles.has(key)) {
+      state.expanded.add(key);
+      loadPluginFiles(key, folder.dataset.pluginId);
+      return;
+    }
+    if (state.query || state.source || state.category || state.tag) return;
     if (folder.open) {
       state.expanded.add(key);
       state.collapsed.delete(key);
