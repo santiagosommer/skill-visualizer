@@ -1857,3 +1857,49 @@ dialog::backdrop {
     padding-bottom: 1px;
   }
 }
+
+.discovery-status {
+  padding: 10px 24px;
+  color: var(--muted);
+  background: var(--surface);
+  font-size: .8125rem;
+  border-bottom: 1px solid var(--line);
+}
+.discovery-status[hidden] { display: none; }
+.discovery-status button { margin-left: 8px; }
+.hierarchy-note {
+  padding: 14px 16px 0;
+  color: var(--muted);
+  font-size: .75rem;
+}
+.hierarchy, .hierarchy ul { list-style: none; padding: 0; margin: 0; }
+.hierarchy { padding: 10px; }
+.hierarchy ul { padding-left: 13px; margin-left: 9px; border-left: 1px solid var(--line); }
+.hierarchy-folder > summary {
+  min-height: 44px;
+  padding: 11px 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  font-size: .8125rem;
+  color: var(--ink);
+}
+.hierarchy-folder > summary:hover { background: var(--surface); }
+.hierarchy .hierarchy-leaf {
+  padding: 10px 8px;
+  min-height: 44px;
+  margin: 2px 0;
+  width: 100%;
+}
+.hierarchy-leaf .row-title { font-size: .8125rem; overflow-wrap: anywhere; }
+.hierarchy-leaf .row-meta { font-size: .75rem; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .discovery-status { padding: 10px 16px; }
+}
+.local-views button[aria-pressed="true"] {
+  background: var(--primary-pale);
+  color: var(--primary);
+}
+@media (max-width: 620px) {
+  .filterbar .project-context { min-width: 180px; flex: 1; }
+  .filterbar .project-context select { min-width: 100px; flex: 1; }
+}

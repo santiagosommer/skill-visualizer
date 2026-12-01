@@ -1,4 +1,5 @@
-import { esc, markdown, diff } from './render-content.js';
+import { buildHierarchy, renderHierarchy } from "./hierarchy.js";
+import { esc, markdown, diff } from "./render-content.js";
 
 const $ = (query, root = document) => root.querySelector(query);
 const icons = {
@@ -35,7 +36,18 @@ const date = (value) =>
     timeStyle: "short",
   }).format(new Date(value));
 const state = {
-  data: null,
+  data: {
+    skills: [],
+    instructions: [],
+    projects: [],
+    archives: [],
+    warnings: [],
+  },
+  view: "tree",
+  expanded: new Set(),
+  collapsed: new Set(),
+  treeKey: null,
+  scan: { status: "idle", revision: -1 },
   section: "personal",
   filter: "all",
   query: "",
@@ -175,7 +187,10 @@ function headingInfo() {
     title: sections.find(([key]) => key === state.section)?.[1] || "My skills",
     search: {
       personal: "Search my skills…",
-      projects: "Search project skills…",
+      projects:
+        state.view === "tree"
+          ? "Search project files…"
+          : "Search project skills…",
       instructions: "Search instructions…",
       plugins: "Search plugins and system skills…",
       retired: "Search retired skills…",
@@ -193,6 +208,7 @@ function rememberFocus(element = document.activeElement) {
     tab: element.dataset.tab,
     filter: element.dataset.filter,
     section: element.dataset.section,
+    treeKey: element.dataset.treeKey,
   };
 }
 
@@ -214,7 +230,8 @@ function restoreFocus(saved) {
       element.dataset.id === saved.item &&
       element.dataset.tab === saved.tab &&
       element.dataset.filter === saved.filter &&
-      element.dataset.section === saved.section,
+      element.dataset.section === saved.section &&
+      element.dataset.treeKey === saved.treeKey,
   );
   if (focusElement(target)) return;
   focusElement($("#detail-title") || $("#section-title"));
@@ -231,9 +248,12 @@ function restoreList() {
 }
 
 function focusRow(id) {
-  const row = [...document.querySelectorAll(".skill-row")].find(
-    (item) => item.dataset.id === id,
-  );
+  const rows = [...document.querySelectorAll(".skill-row")];
+  const row =
+    rows.find(
+      (item) =>
+        item.dataset.id === id && item.dataset.treeKey === state.treeKey,
+    ) || rows.find((item) => item.dataset.id === id);
   restoreList();
   return focusElement(row);
 }
@@ -256,6 +276,8 @@ function visibleItems() {
     items = items.filter((item) => item.scope === "personal");
   if (state.section === "plugins")
     items = items.filter((item) => ["plugin", "system"].includes(item.scope));
+  if (state.section === "projects" && state.view === "tree")
+    items = [...state.data.skills, ...state.data.instructions];
   if (state.section === "projects")
     items = items.filter(
       (item) => item.scope === "project" || item.projectIds?.length,
@@ -271,7 +293,11 @@ function visibleItems() {
   if (state.filter === "uncategorized" && state.section === "personal")
     items = items.filter((item) => !item.category);
   if (state.source)
-    items = items.filter((item) => itemSource(item) === state.source);
+    items = items.filter(
+      (item) =>
+        (state.section === "projects" ? item.source : itemSource(item)) ===
+        state.source,
+    );
   if (state.category)
     items = items.filter((item) => item.category === state.category);
   if (state.tag)
@@ -333,11 +359,13 @@ function render() {
           <button class="refresh ghost" data-action="refresh" aria-label="Refresh files" title="Refresh files">${icon("refresh")}</button>
           ${createAction ? `<button class="primary section-create" data-action="${createAction[0]}">${icon("plus")}${createAction[1]}</button>` : ""}
         </header>
+        <div id="scan-status" class="discovery-status" role="status"></div>
         <div id="filters"></div>
-        ${state.data.warnings?.length ? `<details class="scan-warnings"><summary>${state.data.warnings.length} scan warning${state.data.warnings.length === 1 ? "" : "s"}</summary><ul>${state.data.warnings.map((warning) => `<li>${esc(warning)}</li>`).join("")}</ul></details>` : ""}
+        <div id="scan-warnings"></div>
         ${state.section === "retired" ? '<div id="archives" class="wide-content"></div>' : `<div class="content-split ${state.selected ? "has-selection" : ""}"><div class="library-list" id="library-list" aria-label="Discovered files"></div><section class="detail" id="detail" aria-label="File details"></section></div>`}
       </main>
     </div>`;
+  renderScanStatus();
   renderFilters();
   renderList();
   renderDetail();
@@ -348,6 +376,11 @@ function render() {
 function renderFilters() {
   const target = $("#filters");
   if (!target) return;
+  const search = $("#search");
+  if (search) {
+    search.placeholder = headingInfo().search;
+    search.setAttribute("aria-label", headingInfo().search.replace("…", ""));
+  }
   if (state.section === "retired") {
     target.innerHTML =
       '<div class="filter-status"><div id="active-filters" class="active-filters"></div><span class="count" id="result-count"></span></div>';
@@ -365,6 +398,7 @@ function renderFilters() {
               : item.scope === "project" || item.projectIds?.length,
         );
   target.innerHTML = `<div class="filterbar">
+    ${["projects", "instructions"].includes(state.section) ? `<div class="local-views" role="group" aria-label="File view"><button data-action="view" data-view="tree" aria-pressed="${state.view === "tree"}">Tree</button><button data-action="view" data-view="list" aria-pressed="${state.view === "list"}">List</button></div>` : ""}
     ${
       state.section === "personal"
         ? `<div class="local-views" role="group" aria-label="Library view">${[
@@ -429,10 +463,37 @@ function renderList() {
   const list = $("#library-list");
   if (!list) return;
   const items = visibleItems();
+  const tree =
+    state.view === "tree" &&
+    ["projects", "instructions"].includes(state.section);
+  if (tree) {
+    $("#result-count").textContent =
+      `${items.length} ${items.length === 1 ? "file" : "files"}`;
+    const nodes = buildHierarchy(items, state.data.projects, {
+      section: state.section,
+      projectId: state.projectId,
+    });
+    list.innerHTML =
+      `<p class="hierarchy-note">Discovered files, not verified session loading.</p>` +
+      (nodes.length
+        ? renderHierarchy(nodes, {
+            selected: state.selected,
+            expanded: state.expanded,
+            collapsed: state.collapsed,
+            filtered: !!(
+              state.query ||
+              state.source ||
+              state.category ||
+              state.tag
+            ),
+          })
+        : `<div class="list-empty">${state.scan.status === "scanning" ? "Looking for skills and instructions…" : "No files match this view."}</div>`);
+    return;
+  }
   $("#result-count").textContent =
     `${items.length} ${state.section === "instructions" ? (items.length === 1 ? "file" : "files") : items.length === 1 ? "skill" : "skills"}`;
   if (!items.length) {
-    list.innerHTML = `<div class="list-empty">${state.section === "projects" && !state.data.projects.length ? "Add a project to explore its skills." : "No results match this view."}</div>`;
+    list.innerHTML = `<div class="list-empty">${state.section === "projects" && !state.data.projects.length ? "Add a project to explore its skills." : state.scan.status === "scanning" ? "Looking for files…" : "No results match this view."}</div>`;
     return;
   }
   list.innerHTML = items
@@ -475,7 +536,7 @@ function renderDetail() {
     return;
   }
   if (!state.detail) {
-    target.innerHTML = `<div class="empty"><h2>Select ${state.section === "instructions" ? "an instruction file" : "a skill"}</h2><p>Read it here, then edit when you need to.</p></div>`;
+    target.innerHTML = `<div class="empty"><h2>Select ${state.section === "instructions" ? "an instruction file" : state.section === "projects" && state.view === "tree" ? "a file" : "a skill"}</h2><p>Read it here, then edit when you need to.</p></div>`;
     return;
   }
   const item = state.detail.item;
@@ -704,7 +765,7 @@ function newSkill(copy = false) {
   const item = copy ? state.detail.item : null;
   openDialog(
     copy ? "Create a personal copy" : "Create skill",
-    `<form id="create-form"><label>Name<input name="name" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="64" placeholder="review-documentation" value="${copy ? esc(`${item.name.replace(/[^a-z0-9-]/gi, "-").toLowerCase()}-personal`) : ""}"><span class="field-help">Use lowercase letters, numbers, and hyphens. This becomes the folder name.</span></label>${targetSelect}${copy ? `<div class="notice">Files will be copied from <strong>${esc(item.name)}</strong>. The copy will have its own content and retain a reference to its source.</div>` : `<label>When to use it<textarea name="description" rows="3" required placeholder="Use when reviewing technical documentation for clarity and accuracy."></textarea></label><label>Instructions<textarea name="body" rows="7" required placeholder="1. Read the full document.&#10;2. Identify its audience and purpose.&#10;3. Suggest specific changes."></textarea></label><button type="button" data-dialog="template">Insert template</button><details class="section-label"><summary>Instructions preview</summary><article class="markdown" id="create-preview">Write instructions to preview their formatting.</article></details><div><h3 class="section-label">Before creating another</h3><div id="create-candidates" class="candidate-list">Enter a name or description to find similar skills.</div></div>`}<div class="dialog-form-footer">${cancelButton}<button class="primary" type="submit">${copy ? "Create copy" : "Create skill"}</button></div></form>`,
+    `<form id="create-form"><label>Name<input name="name" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="64" placeholder="review-documentation" value="${copy ? esc(`${item.name.replace(/[^a-z0-9-]/gi, "-").toLowerCase()}-personal`) : ""}"><span class="field-help">Use lowercase letters, numbers, and hyphens. This becomes the folder name.</span></label>${targetSelect}${copy ? `<div class="notice">Files will be copied from <strong>${esc(item.name)}</strong>. The copy will have its own content and retain a reference to its source.</div>` : `<label>When to use it<textarea name="description" rows="3" required placeholder="Use when reviewing technical documentation for clarity and accuracy."></textarea></label><label>Instructions<textarea name="body" rows="7" required placeholder="1. Read the full document.&#10;2. Identify its audience and purpose.&#10;3. Suggest specific changes."></textarea></label><button type="button" data-dialog="template">Insert template</button><details class="section-label"><summary>Instructions preview</summary><article class="markdown" id="create-preview">Write instructions to preview their formatting.</article></details><div><h3 class="section-label">Before creating another</h3><p id="create-scan-status" class="field-help">${state.scan.status === "scanning" ? "Discovery is still running. Similar skill suggestions may be incomplete." : ""}</p><div id="create-candidates" class="candidate-list">Enter a name or description to find similar skills.</div></div>`}<div class="dialog-form-footer">${cancelButton}<button class="primary" type="submit">${copy ? "Create copy" : "Create skill"}</button></div></form>`,
     "",
     { action: copy ? "copy" : "create", context: item?.id },
   );
@@ -731,6 +792,14 @@ function candidates() {
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
+  const scanStatus = $("#create-scan-status");
+  if (scanStatus)
+    scanStatus.textContent =
+      state.scan.status === "scanning"
+        ? "Discovery is still running. Similar skill suggestions may be incomplete."
+        : state.scan.status === "error"
+          ? "Discovery could not finish. Similar skill suggestions may be incomplete."
+          : "";
   target.innerHTML = terms.length
     ? matches.length
       ? matches
@@ -835,6 +904,12 @@ function retire() {
 
 async function handleAction(button) {
   const action = button.dataset.action;
+  if (action === "view") {
+    state.view = button.dataset.view;
+    renderFilters();
+    renderList();
+    return;
+  }
   if (action === "nav") {
     if (!canLeave()) return;
     resetDetail();
@@ -852,9 +927,10 @@ async function handleAction(button) {
     });
     render();
     focusElement($("#section-title"));
-  } else if (action === "select" || action === "select-any")
+  } else if (action === "select" || action === "select-any") {
+    state.treeKey = button.dataset.treeKey || null;
     await selectItem(button.dataset.id, action === "select-any");
-  else if (action === "back") {
+  } else if (action === "back") {
     if (!canLeave()) return;
     const id = state.selected || state.lastSelected;
     resetDetail();
@@ -863,18 +939,9 @@ async function handleAction(button) {
     if (window.matchMedia("(max-width: 900px)").matches)
       window.scrollTo({ top: state.listWindowScroll, behavior: "instant" });
   } else if (action === "refresh") {
-    if (!canLeave()) return;
-    const selected = state.selected;
-    resetDetail();
-    await refresh();
-    if (
-      selected &&
-      [...state.data.skills, ...state.data.instructions].some(
-        (item) => item.id === selected,
-      )
-    )
-      await selectItem(selected);
-    notify("Library refreshed.");
+    await beginDiscovery(true);
+    notify("Refreshing files in the background.");
+    return;
   } else if (
     action === "clear-filters" ||
     action === "remove-filter" ||
@@ -1114,8 +1181,9 @@ dialog.addEventListener("submit", async (event) => {
       resetDetail();
       state.section = "projects";
       state.projectId = result.id;
-      await refresh();
-      notify("Project added.");
+      render();
+      await beginDiscovery(true);
+      notify("Project added. Discovering its files in the background.");
     } else {
       resetDetail();
       state.section = action === "instruction" ? "instructions" : "personal";
@@ -1254,10 +1322,113 @@ window.addEventListener("beforeunload", (event) => {
   }
 });
 
+let discoveryTimer;
+let discoveryIntent = 0;
+
+function renderScanStatus() {
+  const target = $("#scan-status");
+  if (!target) return;
+  const warnings = $("#scan-warnings");
+  const warningSignature = JSON.stringify(state.data.warnings || []);
+  if (warnings && warnings.dataset.signature !== warningSignature) {
+    warnings.dataset.signature = warningSignature;
+    warnings.innerHTML = state.data.warnings?.length
+      ? `<details class="scan-warnings"><summary>${state.data.warnings.length} scan warning${state.data.warnings.length === 1 ? "" : "s"}</summary><ul>${state.data.warnings.map((warning) => `<li>${esc(warning)}</li>`).join("")}</ul></details>`
+      : "";
+  }
+  target.hidden = !["scanning", "error", "idle"].includes(state.scan.status);
+  const statusContent =
+    state.scan.status === "error"
+      ? `${esc(state.scan.error || "Discovery stopped. Your current files are available.")} <button data-action="refresh">Retry scan</button>`
+      : "Discovering files in the background. You can keep browsing.";
+  if (target.innerHTML !== statusContent) target.innerHTML = statusContent;
+}
+
+function applyCatalog(result) {
+  state.scan = result.scan;
+  if (!result.unchanged) {
+    if (result.scan.status === "scanning") {
+      const combine = (key) => [
+        ...new Map(
+          [...state.data[key], ...result[key]].map((item) => [item.id, item]),
+        ).values(),
+      ];
+      state.data = {
+        ...result,
+        skills: combine("skills"),
+        instructions: combine("instructions"),
+      };
+    } else state.data = result;
+    const savedFocus = rememberFocus();
+    rememberList();
+    const active = document.activeElement;
+    if (!active?.closest("#filters")) renderFilters();
+    else state.pendingFilters = true;
+    renderList();
+    restoreList();
+    restoreFocus(savedFocus);
+  }
+  renderScanStatus();
+  if (dialog.open && dialogAction === "create") candidates();
+}
+
+async function beginDiscovery(restart = false) {
+  const intent = ++discoveryIntent;
+  clearTimeout(discoveryTimer);
+  const result = restart
+    ? await api("refresh-library", {})
+    : await api("catalog");
+  if (intent !== discoveryIntent) return;
+  applyCatalog(result);
+  const poll = async () => {
+    if (intent !== discoveryIntent) return;
+    try {
+      const next = await api(`catalog?revision=${state.scan.revision}`);
+      if (intent !== discoveryIntent) return;
+      applyCatalog(next);
+      if (next.scan.status === "scanning")
+        discoveryTimer = setTimeout(poll, 400);
+    } catch (error) {
+      state.scan = { ...state.scan, status: "error", error: error.message };
+      renderScanStatus();
+    }
+  };
+  if (result.scan.status === "scanning") discoveryTimer = setTimeout(poll, 400);
+}
+
+document.addEventListener("focusout", (event) => {
+  if (!state.pendingFilters || !event.target.closest("#filters")) return;
+  setTimeout(() => {
+    if (!document.activeElement?.closest("#filters")) {
+      state.pendingFilters = false;
+      renderFilters();
+    }
+  }, 0);
+});
+
+document.addEventListener(
+  "toggle",
+  (event) => {
+    const folder = event.target;
+    if (!folder.isConnected || !folder.matches?.(".hierarchy-folder")) return;
+    const key = folder.dataset.folder;
+    if (folder.open) {
+      state.expanded.add(key);
+      state.collapsed.delete(key);
+    } else {
+      state.collapsed.add(key);
+      state.expanded.delete(key);
+    }
+  },
+  true,
+);
+
 async function start() {
+  render();
   try {
     state.token = (await api("session")).token;
-    await refresh();
+    render();
+    await beginDiscovery();
   } catch (error) {
     $("#app").innerHTML =
       `<div class="connection-error"><span class="brand-icon" aria-hidden="true">▥</span><h1>Could not open the library</h1><p>${esc(error.message)}</p><button class="primary" id="retry">Try again</button></div>`;

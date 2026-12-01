@@ -23,3 +23,5 @@ User preference: dark by default. Use graphite surfaces with a subtle blue under
 Reduce cognitive load through stable placement and progressive disclosure. Show five main sections. Keep personal views and filters near the search results. Make the search scope explicit. Keep active filters visible. Show one primary action for the selected file. Put source paths, organization, history and similar skills behind clear controls. Give editing a focused workspace and preserve the user's position when they return.
 
 This direction supports the user's request for an ADHD-friendly interface. It is a design goal, not a claim of clinical validation.
+
+Show navigation before full discovery completes. Keep results usable during background scans. Preserve the editor and drafts when new files arrive. Project and instruction trees show filesystem hierarchy and linked locations. Keep a list view available.

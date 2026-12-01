@@ -46,6 +46,10 @@ Linked skill directories are supported. An individually linked `SKILL.md` is ski
 
 ## Source files and app data
 
+The interface opens before discovery finishes. Files appear in batches while the scan continues in the background. Existing files remain usable during a refresh. No depth or entry-count limit is applied.
+
+Projects shows skills and instruction files together in a folder tree. Instructions shows global and project instructions in their hierarchy. Use Tree or List to switch views. Search preserves the ancestor folders of matching files. Linked locations can appear in several branches and open the same original. This hierarchy describes discovered files, not a running agent session.
+
 Navigation reuses the discovered catalog. Opening a file reads its current content from disk. Use Refresh files to discover added or removed skills and update catalog descriptions. Writes still perform a fresh discovery and validate permissions, physical paths and versions.
 
 Source files remain authoritative. Changes made in another editor are detected before a save. If the file changed, review the current file and your draft before trying again.
@@ -93,6 +97,7 @@ flowchart TD
 | --- | --- | --- |
 | `server.js`, `lib/store.js` | Read configuration. Create and connect implementations. Start the loopback server. | No maintenance rules or HTTP routing. |
 | `lib/application/library.js` | Authorize maintenance operations. Serialize writes. Check versions. Save history. Commit metadata, projects and archives. | No filesystem, HTTP, environment or adapter imports. |
+| `lib/application/catalog.js` | Coordinate background discovery, revisions and partial results. | In-memory only. Ignore results from superseded generations. |
 | `lib/domain/skills.js` | Parse skill fields. Validate content and metadata. Determine source access. Compare skills. Prepare skill text. | Pure functions. No I/O or mutable shared state. |
 | `lib/adapters/discovery.js` | Scan configured sources. Resolve and group originals. Report inaccessible paths. | Reads files and the supplied state snapshot. Does not mutate sources. |
 | `lib/adapters/workspace.js` | Read and replace source files. Install, copy, retire and restore folders. Resolve project and instruction destinations. | Enforces physical path boundaries, exclusive creation and rollback. Does not own metadata or history rules. |
@@ -111,6 +116,8 @@ The application depends on these ports:
 - `newId()` and `now()` supply revision and archive identifiers and timestamps.
 
 `installSkill`, `retireSkill` and `restoreSkill` accept a commit callback. The filesystem adapter calls it after the source changes are ready. If persistence fails, the adapter reverses those source changes. The application publishes new state in memory only after persistence succeeds. This provides rollback for handled errors. It is not a crash recovery journal.
+
+Background updates replace the browser list, filters and scan status. They do not reconstruct an open editor or dialog. A failed scan can be retried. Generation checks prevent a scan started before a mutation from publishing stale results. The complete `overview()` contract remains available for callers that need the full scan.
 
 A save checks the current version, persists a revision, and asks the workspace adapter to replace the file. The adapter rechecks the target and version before an atomic rename. A conflict leaves the draft with the browser. A history write failure prevents the source replacement.
 

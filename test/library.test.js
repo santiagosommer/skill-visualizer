@@ -188,20 +188,29 @@ test('copy rewrites the freshly copied content and records provenance after inst
   });
 });
 
-
 test('selection reuses discovery while file reads stay live and refresh rescans', async () => {
   const { library, ports } = await fixture();
   let scans = 0;
   const scan = ports.discovery.scan;
-  ports.discovery.scan = async state => { scans++; return scan(state); };
+  ports.discovery.scan = async (state) => {
+    scans++;
+    return scan(state);
+  };
   ports.workspace.fileList = async () => [{ path: 'SKILL.md', size: 5 }];
   await library.overview();
   await library.detail('skill');
   assert.equal((await library.readFile('skill', 'SKILL.md')).content, 'first');
   await library.history('skill', 'SKILL.md');
   assert.equal(scans, 1);
-  ports.workspace.readFile = async () => ({ content: 'External edit', version: 'v2', path: '/skill/SKILL.md' });
-  assert.equal((await library.readFile('skill', 'SKILL.md')).content, 'External edit');
+  ports.workspace.readFile = async () => ({
+    content: 'External edit',
+    version: 'v2',
+    path: '/skill/SKILL.md'
+  });
+  assert.equal(
+    (await library.readFile('skill', 'SKILL.md')).content,
+    'External edit'
+  );
   assert.equal(scans, 1);
   await library.overview();
   assert.equal(scans, 2);
@@ -211,10 +220,56 @@ test('writes rediscover permissions even after a catalog has been cached', async
   const { library, item, ports } = await fixture();
   let scans = 0;
   const scan = ports.discovery.scan;
-  ports.discovery.scan = async state => { scans++; return scan(state); };
+  ports.discovery.scan = async (state) => {
+    scans++;
+    return scan(state);
+  };
   await library.overview();
   item.writable = false;
-  ports.workspace.readFile = () => assert.fail('Readonly source must not be touched');
-  await assert.rejects(library.saveFile({ id: 'skill', file: 'SKILL.md', content: 'draft', version: 'v1' }), { status: 403 });
+  ports.workspace.readFile = () =>
+    assert.fail('Readonly source must not be touched');
+  await assert.rejects(
+    library.saveFile({
+      id: 'skill',
+      file: 'SKILL.md',
+      content: 'draft',
+      version: 'v1'
+    }),
+    { status: 403 }
+  );
   assert.equal(scans, 2);
+});
+
+test('published files remain readable while the full background scan is still blocked', async () => {
+  const { library, ports } = await fixture();
+  let finish;
+  const gate = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const scan = ports.discovery.scan;
+  let fullScans = 0;
+  ports.discovery.scan = async (state, { onProgress } = {}) => {
+    if (!onProgress) {
+      fullScans++;
+      return scan(state);
+    }
+    const partial = await scan(state);
+    onProgress(partial);
+    await gate;
+    return partial;
+  };
+  ports.workspace.fileList = async () => [{ path: 'SKILL.md', size: 5 }];
+  try {
+    assert.equal(library.catalog().scan.status, 'scanning');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal((await library.detail('skill')).item.id, 'skill');
+    assert.equal(
+      (await library.readFile('skill', 'SKILL.md')).content,
+      'first'
+    );
+    assert.equal(fullScans, 0);
+    assert.equal(library.catalog().scan.status, 'scanning');
+  } finally {
+    finish();
+  }
 });

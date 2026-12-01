@@ -8,10 +8,13 @@ GET `/api/session` returns `{token}`. POST requests require `Content-Type: appli
 
 | Endpoint | Query | Result |
 | --- | --- | --- |
+| `/api/catalog` | Optional `revision` | Catalog and `scan`, or `{unchanged: true, scan}` |
 | `/api/overview` | None | `{skills, instructions, projects, archives, warnings}` |
 | `/api/detail` | `id` | `{item, files, similarities}` |
 | `/api/file` | `id`, `file` | `{content, version, path}` |
 | `/api/history` | `id`, `file` | `{revisions}` |
+
+`/api/catalog` starts discovery when needed and returns immediately. `scan` contains `{status, revision, error}`. Status is `scanning`, `complete` or `error`. Poll with the last revision to avoid retransmitting unchanged data. Stop polling at completion or error. Known files stay usable during refresh. `/api/overview` still waits for a complete scan.
 
 `file` defaults to `SKILL.md`. Instruction callers must use a known basename. Supporting files are relative to the skill folder.
 
@@ -19,6 +22,7 @@ GET `/api/session` returns `{token}`. POST requests require `Content-Type: appli
 
 | Endpoint | JSON input | Result |
 | --- | --- | --- |
+| `/api/refresh-library` | `{}` | Catalog and `scan` |
 | `/api/save` | `{id, file, content, version}` | `{content, version, path}` |
 | `/api/metadata` | `{id, category?, tags?, favorite?}` | `{ok: true}` |
 | `/api/create-skill` | `{name, description, body, target?}` | `{id}` |
@@ -31,6 +35,8 @@ GET `/api/session` returns `{token}`. POST requests require `Content-Type: appli
 
 `target` is `shared`, `codex` or `claude`. It defaults to `shared`. Shared creation uses one original in `~/.agents/skills` and a directory link in `~/.claude/skills`.
 
+Refresh requires the session token. It starts a background scan when one is not already active. Results from superseded scan generations are ignored.
+
 Instruction `scope` is `global` or `project`. `client` is `codex` or `claude`. `directory` is relative to the registered project root and must already exist. Global files use `~/.codex/AGENTS.md` or `~/.claude/CLAUDE.md`. Project files use `AGENTS.md` or `CLAUDE.md`. Creation never overwrites an existing file.
 
 ## Records
@@ -40,6 +46,8 @@ A skill includes `id`, `kind`, `name`, `description`, `path`, `source`, `scope`,
 An instruction includes `id`, `kind`, `name`, `path`, `source`, `scope`, `writable`, `locations`, `projectIds`, `client` and `imports`. Scope is `global`, `project` or `system`. `projectId` can also be present.
 
 A project contains `{id, name, path}`. A public archive contains `{id, skillId, name, originalPath, originalParent, retiredAt, locations}`. Internal archive directory and alias records are not returned.
+
+Skills and instructions include `discoveredAt: [{path, scope, projectId?}]`. Each occurrence identifies the source through which a canonical file was found. Use this field for hierarchy placement. The `locations` and `projectIds` arrays are independent lists.
 
 A supporting file contains `{path, size}`. A similarity contains `{id, name, reason, score}`. A revision contains `{id, createdAt, content}`.
 
