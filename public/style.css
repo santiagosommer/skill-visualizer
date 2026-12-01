@@ -433,6 +433,8 @@ small {
   flex: 1;
   min-height: 0;
 }
+.content-split.personal-list { grid-template-columns: minmax(0, 1fr); }
+.personal-list .library-list { border-right: 0; }
 .library-list {
   border-right: 1px solid var(--line);
   overflow: auto;
@@ -982,6 +984,8 @@ dialog[open] {
 dialog.wide {
   width: min(940px, calc(100vw - 32px));
 }
+#skill-dialog .detail { display: flex; overflow: visible; }
+#skill-dialog .close-file { display: inline-flex; }
 dialog::backdrop {
   background: oklch(0.18 0.008 240.166 / 0.78);
 }

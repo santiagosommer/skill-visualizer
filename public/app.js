@@ -83,6 +83,7 @@ const state = {
   listWindowScroll: 0,
 };
 const dialog = $("#dialog");
+const skillDialog = $("#skill-dialog");
 function transitionRegion(selector) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   $(selector)?.animate(
@@ -291,10 +292,12 @@ function focusRow(id) {
 }
 
 function syncEditingLayout() {
+  const personal = state.section === "personal";
   const wasEditing = $(".layout")?.classList.contains("is-editing");
   if (state.editing && !wasEditing) rememberList();
-  $(".layout")?.classList.toggle("is-editing", state.editing);
-  $(".workspace")?.classList.toggle("showing-detail", !!state.selected);
+  $(".layout")?.classList.toggle("is-editing", !personal && state.editing);
+  $(".workspace")?.classList.toggle("showing-detail", !personal && !!state.selected);
+  skillDialog.classList.toggle("is-editing", personal && state.editing);
   if (wasEditing && !state.editing) restoreList();
 }
 
@@ -389,14 +392,14 @@ function render() {
   }[state.section];
   const project = state.section === "projects" && state.data.projects.find((item) => item.id === state.projectId);
   $("#app").innerHTML = `
-    <div class="layout ${state.editing ? "is-editing" : ""}">
+    <div class="layout ${!personal && state.editing ? "is-editing" : ""}">
       <aside class="sidebar" aria-label="Main navigation">
         <div class="brand"><span class="brand-icon" aria-hidden="true">▥</span><span>Skill Library</span></div>
         <nav class="desktop-navigation">${sections.map(nav).join("")}</nav>
         <label class="mobile-sections"><span class="sr-only">Sections</span><select id="section-select">${sections.map(([key, label]) => `<option value="${key}" ${state.section === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
         <div class="sidebar-foot"><button class="ghost settings-button" data-action="library-settings" aria-label="Settings" title="Settings">${icon("settings")}<span>Settings</span></button></div>
       </aside>
-      <main class="workspace ${state.selected ? "showing-detail" : ""}" id="main">
+      <main class="workspace ${!personal && state.selected ? "showing-detail" : ""}" id="main">
         <header class="topbar${personal ? " personal-topbar" : ""}">
           ${project ? `<div class="project-heading"><button class="ghost project-back" data-action="project-picker">${icon("back")}Projects</button><h1 id="section-title" tabindex="-1">${esc(info.title)}</h1><p class="project-path mono">${esc(shortPath(project.path))}</p></div>` : `<h1 id="section-title" tabindex="-1">${esc(info.title)}</h1>`}
           ${!personal && !projectPickerVisible() ? searchField(info.search) : ""}
@@ -406,7 +409,7 @@ function render() {
         <div id="scan-status" class="discovery-status" role="status"></div>
         <div id="filters"></div>
         <div id="scan-warnings"></div>
-        ${projectPickerVisible() ? '<div id="project-picker" class="project-picker wide-content" aria-label="Choose a project"></div>' : state.section === "retired" ? '<div id="archives" class="wide-content"></div>' : `<div class="content-split ${state.selected ? "has-selection" : ""}"><div class="library-list" id="library-list" aria-label="Discovered files">${personal ? `<div class="library-search">${searchField(info.search)}</div>` : ""}<div id="library-results"></div></div><section class="detail" id="detail" aria-label="File details"></section></div>`}
+        ${projectPickerVisible() ? '<div id="project-picker" class="project-picker wide-content" aria-label="Choose a project"></div>' : state.section === "retired" ? '<div id="archives" class="wide-content"></div>' : `<div class="content-split ${personal ? "personal-list" : state.selected ? "has-selection" : ""}"><div class="library-list" id="library-list" aria-label="Discovered files">${personal ? `<div class="library-search">${searchField(info.search)}</div>` : ""}<div id="library-results"></div></div>${personal ? "" : '<section class="detail" id="detail" aria-label="File details"></section>'}</div>`}
       </main>
     </div>`;
   renderScanStatus();
@@ -599,14 +602,29 @@ function renderArchives() {
     : `<div class="empty"><h2>No retired skills</h2><p>Retired personal skills can be restored here.</p></div>`;
 }
 
+function detailSelector() {
+  return state.section === "personal" ? "#skill-detail" : "#detail";
+}
+
+const closeSkillButton = () => `<button type="button" class="icon-button ghost close-file" data-action="back" aria-label="Close skill" title="Close skill">${icon("close")}</button>`;
+
 function renderDetail() {
-  const target = $("#detail");
+  const personal = state.section === "personal";
+  if ((!personal || !state.selected) && skillDialog.open) {
+    skillDialog.close();
+    $("#skill-detail").replaceChildren();
+  }
+  if (personal && !state.selected) return;
+  const target = $(detailSelector());
   if (!target) return;
   const savedFocus = rememberFocus();
   syncEditingLayout();
   if (state.loading) {
-    target.innerHTML =
-      '<div class="tab-panel" aria-label="Loading file"><div class="skeleton short"></div><div class="skeleton"></div><div class="skeleton tall"></div></div>';
+    target.innerHTML = `${personal ? `<div class="detail-top detail-title-row"><h2 id="detail-title" tabindex="-1">Loading skill…</h2>${closeSkillButton()}</div>` : ""}<div class="tab-panel" aria-label="Loading file"><div class="skeleton short"></div><div class="skeleton"></div><div class="skeleton tall"></div></div>`;
+    if (personal && !skillDialog.open) {
+      skillDialog.showModal();
+      focusElement($("#detail-title"));
+    }
     return;
   }
   if (!state.detail) {
@@ -629,8 +647,8 @@ function renderDetail() {
     ...(!isSkill ? [["map", "Scope map"]] : []),
   ];
   target.innerHTML = `<div class="detail-top">
-    ${!state.editing ? `<button class="mobile-back ghost" data-action="back">${icon("back")}Back to list</button>` : ""}
-    <div class="detail-title-row"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}${!state.editing ? `<button class="icon-button ghost close-file" data-action="back" aria-label="Close file" title="Close file">${icon("close")}</button>` : ""}</div>
+    ${!personal && !state.editing ? `<button class="mobile-back ghost" data-action="back">${icon("back")}Back to list</button>` : ""}
+    <div class="detail-title-row"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}${personal ? closeSkillButton() : !state.editing ? `<button class="icon-button ghost close-file" data-action="back" aria-label="Close file" title="Close file">${icon("close")}</button>` : ""}</div>
     <div class="detail-source">${esc(itemSource(item) || scopeName(item.scope))}${item.appProvided ? " · App-provided" : ""}${registration ? " · Pending registration" : !item.writable ? " · Read-only" : ""}</div>
     ${isSkill && item.description && !state.editing ? `<p class="detail-description">${esc(item.description.length > 220 ? `${item.description.slice(0, 220)}…` : item.description)}</p>${item.description.length > 220 ? `<details class="description-disclosure"><summary>Full description</summary><p>${esc(item.description)}</p></details>` : ""}` : ""}
     ${!state.editing ? `<div class="detail-actions">${primaryAction ? `<button class="primary" data-action="${primaryAction[0]}">${primaryAction[1]}</button>` : ""}${item.library?.status === "registered" ? '<button data-action="skill-connections">Manage clients</button>' : ""}<details class="more-actions"><summary>More actions</summary><div class="more-action-items"><button data-action="history">View history</button>${isSkill ? '<button data-action="similar">Find similar skills</button>' : ""}${isSkill && (item.writable || adoption) ? '<button data-action="copy">Create personal copy</button>' : ""}${item.scope === "personal" && item.writable ? '<button class="danger" data-action="retire">Retire skill</button>' : ""}</div></details></div>` : ""}
@@ -754,6 +772,16 @@ function resetDetail() {
   });
 }
 
+function closeDetail() {
+  if (!canLeave()) return;
+  const id = state.selected || state.lastSelected;
+  resetDetail();
+  render();
+  if (!focusRow(id)) focusElement($("#search") || $("#section-title"));
+  if (window.matchMedia("(max-width: 900px)").matches)
+    window.scrollTo({ top: state.listWindowScroll, behavior: "instant" });
+}
+
 async function selectItem(id, any = false) {
   if (!canLeave()) return;
   rememberList();
@@ -803,16 +831,20 @@ async function selectItem(id, any = false) {
     }
     state.loading = false;
     render();
-    transitionRegion("#detail");
+    if (!skillDialog.open) transitionRegion(detailSelector());
     $("#announcer").textContent = `Opened ${detail.item.name}`;
-    if (window.matchMedia("(max-width: 900px)").matches) {
+    if (skillDialog.open) focusElement($("#detail-title", skillDialog));
+    else if (window.matchMedia("(max-width: 900px)").matches) {
       window.scrollTo({ top: 0, behavior: "instant" });
       focusElement($("#detail-title"));
     } else focusRow(id);
   } catch (error) {
     if (request !== state.request) return;
-    state.loading = false;
-    render();
+    if (skillDialog.open) closeDetail();
+    else {
+      state.loading = false;
+      render();
+    }
     notify(error.message, true);
   }
 }
@@ -1341,13 +1373,7 @@ async function handleAction(button) {
     state.treeKey = button.dataset.treeKey || null;
     await selectItem(button.dataset.id, action === "select-any");
   } else if (action === "back") {
-    if (!canLeave()) return;
-    const id = state.selected || state.lastSelected;
-    resetDetail();
-    render();
-    focusRow(id);
-    if (window.matchMedia("(max-width: 900px)").matches)
-      window.scrollTo({ top: state.listWindowScroll, behavior: "instant" });
+    closeDetail();
   } else if (action === "refresh") {
     await beginDiscovery(true);
     notify("Refreshing files in the background.");
@@ -1796,7 +1822,7 @@ dialog.addEventListener("change", (event) => {
 document.addEventListener("keydown", (event) => {
   if (
     event.key === "/" &&
-    !dialog.open &&
+    !dialog.open && !skillDialog.open &&
     !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)
   ) {
     event.preventDefault();
@@ -1835,6 +1861,11 @@ dialog.addEventListener("close", () => {
   requestAnimationFrame(() => {
     if (!dialog.open) restoreFocus(savedFocus);
   });
+});
+
+skillDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeDetail();
 });
 
 window.addEventListener("beforeunload", (event) => {
