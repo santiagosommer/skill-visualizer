@@ -46,7 +46,7 @@ for (const item of overview.skills) {
   if (item.name === 'review-pr') await store.metadata({ id: item.id, category: 'Engineering', tags: ['code', 'review'], favorite: true });
   if (item.name === 'refine-idea') await store.metadata({ id: item.id, category: 'Planning', tags: ['ideas'], favorite: true });
 }
-const app = await createApp({ store });
+const app = await createApp({ store, demo: true });
 const port = Number(process.env.PORT ?? 4318);
 app.on('error', async error => { process.stderr.write(`${error.message}\n`); await rm(sandbox, { recursive: true, force: true }); process.exit(1); });
 app.listen(port, '127.0.0.1', () => process.stdout.write(`Isolated demo · http://127.0.0.1:${port}\nTest files: ${homeDir}\n`));

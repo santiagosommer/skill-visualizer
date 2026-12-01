@@ -74,6 +74,7 @@ const state = {
   history: [],
   loading: false,
   token: "",
+  demo: false,
   request: 0,
   filtersOpen: false,
   connectionsTab: null,
@@ -370,6 +371,7 @@ function render() {
           ${!projectPickerVisible() ? `<button class="refresh ghost" data-action="refresh" aria-label="Refresh files" title="Refresh files">${icon("refresh")}</button>` : ""}
           ${createAction ? `<button class="primary section-create" data-action="${createAction[0]}">${icon("plus")}${createAction[1]}</button>` : ""}
         </header>
+        ${state.demo ? '<p class="discovery-status" role="note"><strong>Demo mode.</strong> These files are temporary. Run <code>npm start</code> to use your own skills.</p>' : ""}
         <div id="scan-status" class="discovery-status" role="status"></div>
         <div id="filters"></div>
         <div id="scan-warnings"></div>
@@ -846,13 +848,21 @@ function libraryRootSettings({ root, error }) {
   return `<section class="library-settings-section library-root-settings"><h3>Active library</h3><p class="source-path mono" id="library-active-path">${esc(root)}</p>${error ? `<p class="notice error">${esc(error)}</p>` : ""}<div class="library-root-actions">${button("open")}</div><div class="library-root-actions library-secondary-actions" role="group" aria-label="Secondary library actions">${button("relocate")}${button("create")}</div></section>`;
 }
 
-function showLibraryRootForm(action, root) {
+function showLibraryRootForm(action, root, folder = "") {
   const { title, activeTitle, help, review } = libraryRootActions[action];
   const label = action === "relocate" ? "Destination folder" : "Library folder path";
   openDialog(root && activeTitle ? activeTitle : title,
-    `<form class="library-form library-root-form" id="library-root-form"><p class="field-help">${help}</p><label>${label}<input name="path" placeholder="Enter a folder path" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="library-path-help" required></label><p class="field-help" id="library-path-help">Use an absolute path or start with <code>~/</code>.<br>Example path: <code>~/dotfiles/work/agents</code></p><div class="dialog-form-footer"><button type="button" data-dialog="library-settings-back">Back to Settings</button><button class="primary" type="submit">${review}</button></div></form>`,
-    "", { action: "library-root-location", context: { action } });
-  focusElement($("#library-root-form input", dialog));
+    `<form class="library-form library-root-form" id="library-root-form"><p class="field-help">${help}</p><div class="library-path-row"><label>${label}<input name="path" value="${esc(folder)}" placeholder="Enter a folder path" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="library-path-help" required></label>${action !== "relocate" ? '<button type="button" data-dialog="browse-library-folders">Browse</button>' : ""}</div><p class="field-help" id="library-path-help">Use an absolute path or start with <code>~/</code>.<br>Example path: <code>~/dotfiles/work/agents</code></p><div class="dialog-form-footer"><button type="button" data-dialog="library-settings-back">Back to Settings</button><button class="primary" type="submit">${review}</button></div></form>`,
+    "", { action: "library-root-location", context: { action, root } });
+  focusElement(folder ? $('[type="submit"]', dialog) : $("#library-root-form input", dialog));
+}
+
+async function showLibraryFolderPicker(folder, context, source) {
+  const result = await api("library-folders", folder ? { path: folder } : {});
+  if (!dialog.open || !dialog.contains(source)) return;
+  const entries = result.folders.map(({ name, path }) =>
+    `<li><button type="button" class="skill-row library-folder-row" data-dialog="library-folder" data-path="${esc(path)}">${icon("folder")}<span>${esc(name)}</span>${icon("chevron")}</button></li>`).join("");
+  openDialog("Choose a library folder", `<div class="library-folder-heading"><p class="source-path mono" title="${esc(result.path)}">${esc(shortPath(result.path))}</p>${result.parent ? `<button type="button" data-dialog="library-folder" data-path="${esc(result.parent)}">Up one level</button>` : ""}</div>${entries ? `<ul class="library-folder-list">${entries}</ul>` : '<p class="field-help">No folders here.</p>'}${!result.selectable ? '<p class="field-help">Open a subfolder to choose it.</p>' : ""}`, `<button type="button" data-dialog="library-folder-back">Back</button><button type="button" class="primary" data-dialog="use-library-folder" ${result.selectable ? "" : "disabled"}>Use this folder</button>`, { context: { ...context, folder: result.path } });
 }
 
 const connectionTabs = [
@@ -1599,6 +1609,12 @@ dialog.addEventListener("click", async (event) => {
   try {
     if (action === "library-settings") await showLibrarySettings({ client: dialogContext?.client, source: button });
     else if (action === "library-settings-back") await showLibrarySettings({ rootAction: dialogContext.action, source: button });
+    else if (action === "browse-library-folders") await showLibraryFolderPicker(null, { ...dialogContext, draft: button.form.elements.path.value }, button);
+    else if (action === "library-folder") await showLibraryFolderPicker(button.dataset.path, dialogContext, button);
+    else if (action === "library-folder-back" || action === "use-library-folder") {
+      const { action: libraryAction, root, draft, folder } = dialogContext;
+      showLibraryRootForm(libraryAction, root, action === "use-library-folder" ? folder : draft);
+    }
     else if (action === "import-options") {
       const { input } = dialogContext;
       showClientProfile(input.client, input.evidence?.status === "confirmed", input.importMode);
@@ -1889,7 +1905,9 @@ document.addEventListener(
 async function start() {
   render();
   try {
-    state.token = (await api("session")).token;
+    const { token, demo } = await api("session");
+    state.token = token;
+    state.demo = demo === true;
     render();
     await beginDiscovery();
   } catch (error) {

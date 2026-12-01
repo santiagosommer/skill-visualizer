@@ -6,29 +6,29 @@ A local library for personal skills and agent instructions. The interface is in 
 
 ### Get the app
 
-You need Git, Node.js 22 or later with npm, and access to the private `santiagosommer/skill-visualizer` repository on GitHub. Check your tools with `git --version`, `node --version`, and `npm --version`. The workflows have been verified on macOS. Windows and Linux symlink behavior is unverified.
+You need Git, Node.js 22 or later with npm, and access to the private `santiagosommer/skill-visualizer` repository on GitHub. Ask the repository owner for access if you cannot clone it. Check your tools with `git --version`, `node --version`, and `npm --version`. The workflows have been verified on macOS. Windows and Linux symlink behavior is unverified.
 
 Clone with GitHub SSH access.
 
 ```sh
 git clone git@github.com:santiagosommer/skill-visualizer.git
 cd skill-visualizer
-npm start
 ```
 
 You can also clone with `git clone https://github.com/santiagosommer/skill-visualizer.git` using an authorized GitHub account.
 
-The app has no npm dependencies. You can skip `npm install`.
+The app has no npm dependencies. You can skip `npm install`. Choose a way to start it from the checkout.
 
-Open [http://127.0.0.1:4317](http://127.0.0.1:4317) in your browser. The server listens only on the local loopback address. Press Control-C to stop it. To use a different port, run this command and open the matching URL.
+- **Try the app with sample data.** Run `npm run demo` and open [http://127.0.0.1:4318](http://127.0.0.1:4318). The demo uses temporary files and works without an installed client.
+- **Use your own files.** Run `npm start` and open [http://127.0.0.1:4317](http://127.0.0.1:4317). The app discovers files in your home directory. Follow the library setup below to create skills and manage client links.
 
-```sh
-PORT=4318 npm start
-```
+The server listens only on loopback. Press Control-C to stop it. If port 4317 is busy, run `PORT=4318 npm start` and open the matching URL. Use `npm run dev` to restart the server automatically when you change server code. Refresh the browser to see frontend changes.
+
+If Claude Code shows a path that contains `skill-visualizer-demo-`, you opened the demo. On macOS the temporary path can start with `/private/`. Stop the demo, run `npm start`, and open the URL printed in that terminal. The normal Claude Code path is `~/.claude/skills` unless you set `SKILL_VISUALIZER_HOME` to use a different home directory.
 
 ### Set up a personal library
 
-1. In **Settings**, choose **Create library** or **Open existing library**. Enter the library root, such as `~/dotfiles/agents`, and apply the review. Settings shows the active root.
+1. In **Settings**, choose **Create library** for a new library or **Open existing library** for a folder that already contains `.skill-library.json` and `skills/`. Use **Browse** to pick an existing folder inside your home directory, or enter the library root, such as `~/skill-library`. Apply the review. Choose a folder outside this app checkout to keep your skills separate from the app's Git repository. Settings shows the active root.
 2. Keep each whole skill folder under `<library-root>/skills/<name>`. The root also contains the versioned `.skill-library.json` manifest with stable skill IDs, relative paths, and client selections. To reuse a library from a private dotfiles checkout on another machine, make both the manifest and the `skills/` folders available there, then choose **Open existing library**. Opening makes the library active on that machine.
 3. Review the client connections again on each machine. The manifest carries your client selections. The active path, connection evidence, and ownership of links are local to the machine. Opening a library creates no links. Review the proposed changes when connecting a client.
 
@@ -44,7 +44,7 @@ In **Settings → Client connections → Not connected**, choose **Connect**. Ch
 
 This app uses client-specific paths and creates no new links in `~/.agents/skills`. Codex also documents a separate shared discovery path. Kiro CLI and IDE share one physical link location. For Codex and Kiro, answer the compatibility question. Choose **No** to review each link. Choose **Yes** after you verify that the client can load linked skills. This enables automatic links for new skills. Claude Code documents directory-link support. The app verifies link availability on disk. Client loading remains unverified.
 
-Native skills you skip remain in place and read-only in the app. If an original has existing aliases in other clients, use **Review adoption** on that skill to review each affected path. The connection review also leaves foreign links, occupied destinations and unsafe folders in place. Use the **Connected** tab to review compatibility or disconnect a client.
+Native skills you skip remain in place and read-only in the app. If an original has existing aliases in other clients, use **Review adoption** on that skill to review each affected path. The connection review also leaves foreign links, occupied destinations and unsafe folders in place. Use the **Connected** tab to disconnect a client. The review lists the managed links it will remove.
 
 ### Keep local data private
 
@@ -54,7 +54,7 @@ The app makes no Git commits or pushes. It keeps source files and app data local
 
 ### Try and verify safely
 
-To explore with disposable files, run `npm run demo` and open [http://127.0.0.1:4318](http://127.0.0.1:4318). Press Control-C to stop the demo and remove its temporary home and app data. Use a different port if your normal instance already uses 4318.
+Press Control-C to stop `npm run demo` and remove its temporary home and app data. If port 4318 is busy, run `PORT=4319 npm run demo` and open the matching URL.
 
 Run `npm test` from the checkout. The tests use disposable home and app-data directories and temporary loopback ports. They cover the local HTTP boundary, including host and origin checks and session tokens.
 
@@ -70,7 +70,7 @@ SKILL_VISUALIZER_HOME=/path/to/fixture-home SKILL_VISUALIZER_DATA=/path/to/test-
 - Search names, descriptions, and instructions within the current section.
 - Compare identical files and suggested similarities. Similarity is a local text comparison, not a judgment about purpose.
 - Choose a personal library folder in Settings. Create skills there and review where existing skills should be available.
-- Edit skill instructions and supporting text files. Review changes before saving.
+- Edit the main skill file and instruction files. Review changes before saving.
 - Recover earlier versions from local history.
 - Copy a plugin or system skill to your personal library before editing it.
 - Retire personal skills and restore them later.
@@ -81,11 +81,11 @@ The library groups links to the same original. It keeps independent copies separ
 
 ### Personal library and clients
 
-**More library actions** includes **Relocate library**, which reviews the folders, manifest, and links that will move. Relocation leaves unrelated files and folders at the old root and requires the same filesystem volume. Opening another library leaves the previous library's files and links in place.
+In **Settings**, use **Relocate library** to review the folders, manifest, and links that will move. Relocation leaves unrelated files and folders at the old root and requires the same filesystem volume. Opening another library leaves the previous library's files and links in place.
 
 New skills use **All connected clients** by default. Open a registered skill and choose **Manage clients** to change its availability. Turning off one client switches the skill to **Specific clients** and keeps all other supported clients selected, including disconnected ones. Clear all clients to keep the skill only in the library. Switch back to **All connected clients** to include future clients automatically. Connecting or reconnecting a client proposes links for skills whose saved selection includes it. Use **Review pending links** to revisit skipped links or reconcile the files on disk. A new folder created outside the app under the library's `skills/` folder appears as pending registration.
 
-Adoption preserves saved organization and history. The review shows any existing directly supported client alias that needs replacement or removal. Links elsewhere block a move if the app discovers them. Plugins, system skills, and synced skills remain read-only and can be copied. A pre-existing link to the same target remains foreign. Disconnect removes only selected links whose recorded entry and physical parent still match. Retired managed skills restore only into the current root of their owning library.
+Adoption preserves saved organization and history. The review shows any existing directly supported client alias that needs replacement or removal. Links elsewhere block a move if the app discovers them. Plugins, system skills, and synced skills remain read-only and can be copied. A pre-existing link to the same target remains foreign. Disconnect removes links the app still owns for that client in the active library. Retired managed skills restore only into the current root of their owning library.
 
 The app records intent in app data before making multi-file changes. After a restart it can roll back an uncommitted move or finish cleanup for a committed move. If an affected path was replaced or an installed folder changed, recovery can pause to preserve those files. Settings reports the path to review. Use one instance for a given app data folder. The app rejects writes based on stale app data.
 
@@ -95,7 +95,7 @@ Plugins & system groups discovered plugin skills by plugin and version. Use Cust
 
 The selected file has one primary action. The file header shows the path of the open file. More actions contains history, similar skills, copying and retirement where available. Editing expands the workspace. Review changes before saving, or cancel to return to the list.
 
-Press `/` to focus search. Press Command-S or Control-S while editing to review changes. Use arrow keys, Home and End to move between detail tabs.
+Press `/` to focus search. Press Command-S or Control-S while editing to review changes. In Settings, use arrow keys, Home and End to move between the client connection tabs.
 
 Linked skill directories are supported. An individually linked `SKILL.md` is skipped with a warning, because its target does not identify which supporting files belong to that skill. Project links outside the registered project are read-only unless their original is already a known personal source.
 

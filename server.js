@@ -14,7 +14,7 @@ export async function createApp(options = {}) {
     process.env.SKILL_VISUALIZER_DATA ??
     path.join(root, '.data');
   const library = options.store ?? (await createStore({ homeDir, dataDir }));
-  return createHttpServer({ library, publicDir: path.join(root, 'public') });
+  return createHttpServer({ library, publicDir: path.join(root, 'public'), demo: options.demo });
 }
 
 if (

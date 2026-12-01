@@ -2,7 +2,7 @@
 
 The API is internal to this local app. It returns JSON. IDs and versions are opaque. The app never executes file content.
 
-GET `/api/session` returns `{token}`. POST requests require `Content-Type: application/json` and the token in `x-session-token`. The server rejects unexpected hosts, foreign origins and cross-site requests.
+GET `/api/session` returns `{token}`. Demo instances also return `demo: true`. POST requests require `Content-Type: application/json` and the token in `x-session-token`. The server rejects unexpected hosts, foreign origins and cross-site requests.
 
 ## Reads
 
@@ -27,6 +27,7 @@ GET `/api/session` returns `{token}`. POST requests require `Content-Type: appli
 | --- | --- | --- |
 | `/api/refresh-library` | `{}` | Catalog and `scan` |
 | `/api/library-review` | Review input described below | `{token, action, rows, inventory}` |
+| `/api/library-folders` | `{path?}`, an absolute folder path inside the app's home directory. Omit it to start at home. | `{path, parent, selectable, folders: [{name, path}]}`. Read-only. Requires a session token. |
 | `/api/library-apply` | `{token, rows}`, with selected row IDs | `{ok, pending, id?}` |
 | `/api/save` | `{id, file, content, version}` | `{content, version, path}` |
 | `/api/metadata` | `{id, category?, tags?, favorite?}` | `{ok: true}` |

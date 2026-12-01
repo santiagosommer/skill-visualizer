@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, realpath, symlink, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { createApp } from '../server.js';
@@ -63,6 +63,23 @@ test('configured library reviews use local HTTP protection, binding and one-shot
   }
   const input = { action: 'create', path: '~/library' };
   const auth = { 'x-session-token': token };
+  const physicalHome = await realpath(homeDir);
+  const parent = path.join(physicalHome, 'work');
+  await mkdir(path.join(parent, 'workspace'), { recursive: true });
+  await mkdir(path.join(physicalHome, '.claude'));
+  await writeFile(path.join(physicalHome, 'notes.txt'), 'Not a folder');
+  await symlink(parent, path.join(physicalHome, 'linked-work'), 'dir');
+  assert.equal((await post('library-folders', {}))[0], 403);
+  assert.equal((await post('library-folders', {}, { ...auth, Origin: 'https://invalid.example' }))[0], 403);
+  assert.deepEqual(await post('library-folders', {}, auth), [200, {
+    path: physicalHome, parent: null, selectable: false, folders: [{ name: 'work', path: parent }]
+  }]);
+  assert.deepEqual(await post('library-folders', { path: parent }, auth), [200, {
+    path: parent, parent: physicalHome, selectable: true,
+    folders: [{ name: 'workspace', path: path.join(parent, 'workspace') }]
+  }]);
+  assert.equal((await post('library-folders', { path: path.dirname(physicalHome) }, auth))[0], 403);
+  assert.equal((await post('library-folders', { path: path.join(physicalHome, 'linked-work') }, auth))[0], 409);
   assert.equal((await post('library-review', input))[0], 403);
   assert.equal((await post('library-review', input, { ...auth, Origin: 'https://invalid.example' }))[0], 403);
   const [status, review] = await post('library-review', input, auth);
