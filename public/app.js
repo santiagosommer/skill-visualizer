@@ -620,7 +620,7 @@ function renderDetail() {
   const savedFocus = rememberFocus();
   syncEditingLayout();
   if (state.loading) {
-    target.innerHTML = `${personal ? `<div class="detail-top detail-title-row"><h2 id="detail-title" tabindex="-1">Loading skill…</h2>${closeSkillButton()}</div>` : ""}<div class="tab-panel" aria-label="Loading file"><div class="skeleton short"></div><div class="skeleton"></div><div class="skeleton tall"></div></div>`;
+    target.innerHTML = `${personal ? `<div class="skill-dialog-title detail-title-row"><h2 id="detail-title" tabindex="-1">Loading skill…</h2>${closeSkillButton()}</div>` : ""}<div class="tab-panel" aria-label="Loading file"><div class="skeleton short"></div><div class="skeleton"></div><div class="skeleton tall"></div></div>`;
     if (personal && !skillDialog.open) {
       skillDialog.showModal();
       focusElement($("#detail-title"));
@@ -646,9 +646,10 @@ function renderDetail() {
     ["details", "Details"],
     ...(!isSkill ? [["map", "Scope map"]] : []),
   ];
-  target.innerHTML = `<div class="detail-top">
+  const title = `<div class="detail-title-row${personal ? " skill-dialog-title" : ""}"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}${personal ? closeSkillButton() : !state.editing ? `<button class="icon-button ghost close-file" data-action="back" aria-label="Close file" title="Close file">${icon("close")}</button>` : ""}</div>`;
+  target.innerHTML = `${personal ? title : ""}<div class="detail-top">
     ${!personal && !state.editing ? `<button class="mobile-back ghost" data-action="back">${icon("back")}Back to list</button>` : ""}
-    <div class="detail-title-row"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}${personal ? closeSkillButton() : !state.editing ? `<button class="icon-button ghost close-file" data-action="back" aria-label="Close file" title="Close file">${icon("close")}</button>` : ""}</div>
+    ${personal ? "" : title}
     <div class="detail-source">${esc(itemSource(item) || scopeName(item.scope))}${item.appProvided ? " · App-provided" : ""}${registration ? " · Pending registration" : !item.writable ? " · Read-only" : ""}</div>
     ${isSkill && item.description && !state.editing ? `<p class="detail-description">${esc(item.description.length > 220 ? `${item.description.slice(0, 220)}…` : item.description)}</p>${item.description.length > 220 ? `<details class="description-disclosure"><summary>Full description</summary><p>${esc(item.description)}</p></details>` : ""}` : ""}
     ${!state.editing ? `<div class="detail-actions">${primaryAction ? `<button class="primary" data-action="${primaryAction[0]}">${primaryAction[1]}</button>` : ""}${item.library?.status === "registered" ? '<button data-action="skill-connections">Manage clients</button>' : ""}<details class="more-actions"><summary>More actions</summary><div class="more-action-items"><button data-action="history">View history</button>${isSkill ? '<button data-action="similar">Find similar skills</button>' : ""}${isSkill && (item.writable || adoption) ? '<button data-action="copy">Create personal copy</button>' : ""}${item.scope === "personal" && item.writable ? '<button class="danger" data-action="retire">Retire skill</button>' : ""}</div></details></div>` : ""}
