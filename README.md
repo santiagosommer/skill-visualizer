@@ -30,11 +30,11 @@ PORT=4318 npm start
 
 1. In **Settings**, choose **Create library** or **Open existing library**. Enter the library root, such as `~/dotfiles/agents`, and apply the review. Settings shows the active root.
 2. Keep each whole skill folder under `<library-root>/skills/<name>`. The root also contains the versioned `.skill-library.json` manifest with stable skill IDs, relative paths, and client selections. To reuse a library from a private dotfiles checkout on another machine, make both the manifest and the `skills/` folders available there, then choose **Open existing library**. Opening makes the library active on that machine.
-3. Review the client connections again on each machine. The manifest carries your client selections. The active path, connection evidence, and ownership of links are local to the machine. Creating or changing a link for an existing skill requires a separate review.
+3. Review the client connections again on each machine. The manifest carries your client selections. The active path, connection evidence, and ownership of links are local to the machine. Opening a library creates no links. Review the proposed changes when connecting a client.
 
 ### Connect clients
 
-In **Settings**, choose **Connect** for each client you use. Review the native inventory and select the proposed directory symlinks to create. The app leaves native originals in their current folders and publishes links at the paths below.
+In **Settings → Client connections → Not connected**, choose **Connect**. Choose **Only [client]** to make each imported skill available to that client, or **All connected clients** to include clients connected later. Both choices move each selected original folder into the active library and replace it with a directory symlink at the same client path. The review shows both paths. Clear the import selections to connect with no moves. You can separately approve links for skills already in the library.
 
 | Client | Directory symlinks |
 | --- | --- |
@@ -44,7 +44,7 @@ In **Settings**, choose **Connect** for each client you use. Review the native i
 
 This app uses client-specific paths and creates no new links in `~/.agents/skills`. Codex also documents a separate shared discovery path. Kiro CLI and IDE share one physical link location. For Codex and Kiro, answer the compatibility question. Choose **No** to review each link. Choose **Yes** after you verify that the client can load linked skills. This enables automatic links for new skills. Claude Code documents directory-link support. The app verifies link availability on disk. Client loading remains unverified.
 
-While a library is active, client-native and legacy shared skills are read-only in the app. Select **Review adoption** to preview moving an eligible skill folder and any client link changes. Apply the review to move it. Occupied paths appear as conflicts and stay in place.
+Native skills you skip remain in place and read-only in the app. If an original has existing aliases in other clients, use **Review adoption** on that skill to review each affected path. The connection review also leaves foreign links, occupied destinations and unsafe folders in place. Use the **Connected** tab to review compatibility or disconnect a client.
 
 ### Keep local data private
 
@@ -77,13 +77,13 @@ SKILL_VISUALIZER_HOME=/path/to/fixture-home SKILL_VISUALIZER_DATA=/path/to/test-
 - Add project folders to browse and edit their skills.
 - Browse and edit global and project instruction files, including `AGENTS.md` and `CLAUDE.md`.
 
-The library groups links to the same original. It keeps independent copies separate. Existing skill locations stay in place.
+The library groups links to the same original. It keeps independent copies separate. A reviewed adoption moves the whole skill folder.
 
 ### Personal library and clients
 
 **More library actions** includes **Relocate library**, which reviews the folders, manifest, and links that will move. Relocation leaves unrelated files and folders at the old root and requires the same filesystem volume. Opening another library leaves the previous library's files and links in place.
 
-New skills use **All connected clients** by default. **Specific clients** can include none. Connecting a client proposes reviewed links for all-mode skills. Use **Review pending links** for explicit selections or skipped links. A new folder created outside the app under the library's `skills/` folder appears as pending registration.
+New skills use **All connected clients** by default. Open a registered skill and choose **Manage clients** to change its availability. Turning off one client switches the skill to **Specific clients** and keeps all other supported clients selected, including disconnected ones. Clear all clients to keep the skill only in the library. Switch back to **All connected clients** to include future clients automatically. Connecting or reconnecting a client proposes links for skills whose saved selection includes it. Use **Review pending links** to revisit skipped links or reconcile the files on disk. A new folder created outside the app under the library's `skills/` folder appears as pending registration.
 
 Adoption preserves saved organization and history. The review shows any existing directly supported client alias that needs replacement or removal. Links elsewhere block a move if the app discovers them. Plugins, system skills, and synced skills remain read-only and can be copied. A pre-existing link to the same target remains foreign. Disconnect removes only selected links whose recorded entry and physical parent still match. Retired managed skills restore only into the current root of their owning library.
 
@@ -103,7 +103,7 @@ Linked skill directories are supported. An individually linked `SKILL.md` is ski
 
 The interface opens before discovery finishes. Files appear in batches while the scan continues in the background. Existing files remain usable during a refresh. No depth or entry-count limit is applied.
 
-My skills shows personal skills under their source folders, including linked locations. Favorites and organization filters apply to both Tree and List. Projects opens with a project chooser. Select a project to see its skills and instruction files, with search, filters and Tree/List controls. Use Projects above the project name to return to the chooser. Instructions shows global and project instructions in their hierarchy. Use Tree or List to switch views. Branches start collapsed, except the selected project root, which opens on entry. Expand all and Collapse all control the current tree. Search preserves the ancestor folders of matching files. Linked locations can appear in several branches and open the same original. This hierarchy describes discovered files, not a running agent session.
+My skills lists each discovered personal skill once. Search above the list to filter results as you type. Skill names rank first, and the search can match names with minor typos. Search also respects favorites and organization filters. The skill details show the source and linked locations. Projects opens with a project chooser. Select a project to see its skills and instruction files, with search, filters and Tree/List controls. Use Projects above the project name to return to the chooser. Instructions shows global and project instructions in their hierarchy. Projects, Instructions and Plugins & system support Tree and List views. Branches start collapsed, except the selected project root, which opens on entry. Expand all and Collapse all control the current tree. Search preserves the ancestor folders of matching files. Linked locations can appear in several branches and open the same original. This hierarchy describes discovered files, not a running agent session.
 
 Navigation reuses the discovered catalog. Opening a file reads its current content from disk. Use Refresh files to discover added or removed skills and update catalog descriptions. Writes still perform a fresh discovery and validate permissions, physical paths and versions.
 

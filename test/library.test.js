@@ -1,6 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLibrary } from '../lib/application/library.js';
+import { createPersonalWorkflows } from '../lib/application/personal-library.js';
+
+test('turning off an external link reports continuing exposure for a disconnected client', async () => {
+  const selection = { mode: 'explicit', clients: ['kiro'] };
+  const entry = { id: 'review', path: 'skills/review', selection };
+  const root = {
+    root: '/library', value: { version: 1, id: 'library', skills: [entry] }, location: {}, skills: {}
+  };
+  const item = { ...entry, name: 'review', folder: '/library/skills/review', relative: entry.path, status: 'registered' };
+  const library = createPersonalWorkflows({
+    getState: () => ({ personalLibrary: { active: { id: 'library' }, clients: {}, libraries: {} } }),
+    newId: () => 'review-token',
+    now: () => '2026-12-01',
+    port: {
+      assertReady() {},
+      active: async () => root,
+      inventory: async () => [item],
+      tree: async () => ({ version: 'version' }),
+      manifestStep: () => ({ kind: 'manifest' }),
+      clientRoot: async (client) => ({ client, safe: true, missing: [] }),
+      link: async (profile) => ({
+        status: profile.client === 'kiro' ? 'foreign-matching' : 'missing',
+        file: `/${profile.client}/skills/review`, target: item.folder
+      })
+    }
+  });
+  const review = await library.review({ action: 'policy', id: item.id, selection: { mode: 'explicit', clients: [] } });
+  const row = review.rows.find(({ status }) => status === 'foreign-matching');
+  assert.equal(row.path, '/kiro/skills/review');
+  assert.equal(row.enabled, false);
+  assert.equal(row.operation, undefined);
+  assert.match(row.message, /remain/);
+  assert.equal(review.rows.filter(({ enabled }) => enabled).length, 1);
+});
 
 async function fixture() {
   const item = {

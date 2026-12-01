@@ -45,12 +45,16 @@ Configured creation writes to the active library. Availability is `{mode: "all"}
 | Action | Additional input |
 | --- | --- |
 | `create`, `open`, `relocate` | `{path}`, absolute or beginning with `~/` |
-| `connect` | `{client, evidence?}`. For Codex and Kiro, send `evidence: {status, surface?, version?}`. The latest answer (`trial` or `confirmed`) controls automatic links for the client. Codex surfaces are `cli` and `desktop`. Kiro surfaces are `cli` and `ide`. |
-| `disconnect` | `{client}` |
+| `connect` | `{client, evidence?, importMode?}`. For Codex and Kiro, send `evidence: {status, surface?, version?}`. The latest answer (`trial` or `confirmed`) controls automatic links for the client. Codex surfaces are `cli` and `desktop`. Kiro surfaces are `cli` and `ide`. |
+| `disconnect` | `{client}`. Applying the review removes all links that the app still owns for that client in the active library. Include every required row. |
 | `adopt`, `register`, `policy` | `{id, selection?, migrateAliases?}`. `migrateAliases` enables required alias rows on adoption. |
 | `reconcile` | `{id?}`, where an omitted ID reviews all eligible links |
 
 Submit the inputs alongside `action`. Reviews are read-only. Each row includes `id`, `label`, `enabled`, and optional `required`, `checked`, `operation`, `status`, `message`, `path`, and `target`. Use enabled row IDs in the apply request and include all required rows. Tokens expire after ten minutes and are consumed on apply. Required changes whose facts have changed return HTTP 409 with `STALE_REVIEW`. Changed optional link rows are omitted and returned in `pending`. Status fields distinguish an owned link, a matching foreign link, a missing link and a conflict. Runtime reporting remains unverified.
+
+For `connect`, omit `importMode` to leave native folders in place. Set it to `"client"` to propose adopting each eligible native original with `{mode: "explicit", clients: [client]}`, or `"all"` for `{mode: "all"}`. This input applies only to newly adopted skills. Connections also propose links for registered skills whose saved selection includes the client.
+
+Selecting a row with `operation: "adopt"` moves the whole folder from `path` to `target` and creates an owned directory link at `path`. These two changes are inseparable. A link row for another client can carry `group`, the ID of its adoption row. Include the group when selecting such a link. Trial links and trial source adoptions start unchecked. Sending only the required connection row saves the connection with no imports or link changes. Unavailable entries remain in `inventory` and can include a `message`. A stale selected original invalidates the entire apply.
 
 Refresh requires the session token. It starts a background scan when one is not already active. Results from superseded scan generations are ignored.
 

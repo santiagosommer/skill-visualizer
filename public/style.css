@@ -439,6 +439,19 @@ small {
   padding: 8px;
   min-height: 0;
 }
+.library-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 6px 10px;
+  background: var(--bg);
+}
+.library-search .search-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+.personal-topbar .refresh { margin-left: auto; }
 .skill-row {
   border: 1px solid transparent;
   border-radius: var(--radius-control);
@@ -1840,6 +1853,8 @@ dialog::backdrop {
     justify-self: end;
     min-width: 44px;
   }
+  .personal-topbar h1 { grid-column: 1; }
+  .personal-topbar .refresh { grid-column: 2; grid-row: 1; }
   .filterbar {
     padding: 0 16px 8px;
     gap: 10px;
@@ -2125,6 +2140,74 @@ dialog::backdrop {
 }
 .library-root-form .dialog-form-footer { flex-wrap: wrap; }
 .library-form { min-width: 0; }
+.connection-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.connection-summary {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.connection-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.connection-tabs {
+  padding: 0;
+  margin: 0;
+}
+.library-settings-section [role="tabpanel"] p,
+.library-form .connection-row p {
+  margin: 4px 0 0;
+}
+.import-options,
+.policy-clients,
+.import-links {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.import-options legend,
+.policy-clients legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.import-options .checkbox-label {
+  align-items: baseline;
+  padding: 9px 0;
+}
+.checkbox-label input { flex: none; }
+.import-options small {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.library-form .field-help { margin-bottom: 0; }
+.library-form .mono,
+.library-form .review-row { overflow-wrap: anywhere; }
+.review-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.import-group { border-bottom: 1px solid var(--line); }
+.import-group .review-row { border: 0; }
+.import-links {
+  padding-inline-start: 24px;
+  padding-bottom: 8px;
+}
+.import-links legend { color: var(--muted); font-size: .8125rem; }
+.import-links:disabled { color: var(--muted); }
 .connection-row {
   display: flex;
   align-items: start;

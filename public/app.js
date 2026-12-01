@@ -1,5 +1,6 @@
 import { buildHierarchy, renderHierarchy } from "./hierarchy.js";
 import { esc, markdown, diff } from "./render-content.js";
+import { searchSkills } from "./skill-search.js";
 
 const $ = (query, root = document) => root.querySelector(query);
 const icons = {
@@ -76,6 +77,7 @@ const state = {
   token: "",
   request: 0,
   filtersOpen: false,
+  connectionsTab: null,
   listScroll: 0,
   lastSelected: null,
   listWindowScroll: 0,
@@ -200,6 +202,10 @@ const sections = [
 
 function projectPickerVisible() {
   return state.section === "projects" && !state.projectId;
+}
+
+function hasHierarchy() {
+  return ["projects", "instructions", "plugins"].includes(state.section);
 }
 
 function headingInfo() {
@@ -330,6 +336,7 @@ function visibleItems() {
     items = items.filter((item) => item.category === state.category);
   if (state.tag)
     items = items.filter((item) => (item.tags || []).includes(state.tag));
+  if (state.section === "personal") return searchSkills(items, state.query);
   const terms = state.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length)
     items = items.filter((item) => {
@@ -363,11 +370,16 @@ function options(values, selected, placeholder) {
     .join("")}`;
 }
 
+function searchField(placeholder) {
+  return `<div class="search-wrap">${icon("search")}<label class="sr-only" for="search">${esc(placeholder.replace("…", ""))}</label><input id="search" type="search" placeholder="${esc(placeholder)}" value="${esc(state.query)}" autocomplete="off"><span class="search-shortcut" aria-hidden="true">/</span></div>`;
+}
+
 function render() {
   if (!state.data) return;
   rememberList();
   const savedFocus = rememberFocus();
   const info = headingInfo();
+  const personal = state.section === "personal";
   const nav = ([section, title, symbol]) =>
     `<button class="nav-button ${state.section === section ? "active" : ""}" data-action="nav" data-section="${section}" ${state.section === section ? 'aria-current="page"' : ""}>${icon(symbol)}<span>${title}</span></button>`;
   const createAction = {
@@ -385,16 +397,16 @@ function render() {
         <div class="sidebar-foot"><button class="ghost settings-button" data-action="library-settings" aria-label="Settings" title="Settings">${icon("settings")}<span>Settings</span></button></div>
       </aside>
       <main class="workspace ${state.selected ? "showing-detail" : ""}" id="main">
-        <header class="topbar">
+        <header class="topbar${personal ? " personal-topbar" : ""}">
           ${project ? `<div class="project-heading"><button class="ghost project-back" data-action="project-picker">${icon("back")}Projects</button><h1 id="section-title" tabindex="-1">${esc(info.title)}</h1><p class="project-path mono">${esc(shortPath(project.path))}</p></div>` : `<h1 id="section-title" tabindex="-1">${esc(info.title)}</h1>`}
-          ${!projectPickerVisible() ? `<div class="search-wrap">${icon("search")}<label class="sr-only" for="search">${esc(info.search.replace("…", ""))}</label><input id="search" type="search" placeholder="${esc(info.search)}" value="${esc(state.query)}" autocomplete="off"><span class="search-shortcut" aria-hidden="true">/</span></div>
-          <button class="refresh ghost" data-action="refresh" aria-label="Refresh files" title="Refresh files">${icon("refresh")}</button>` : ""}
+          ${!personal && !projectPickerVisible() ? searchField(info.search) : ""}
+          ${!projectPickerVisible() ? `<button class="refresh ghost" data-action="refresh" aria-label="Refresh files" title="Refresh files">${icon("refresh")}</button>` : ""}
           ${createAction ? `<button class="primary section-create" data-action="${createAction[0]}">${icon("plus")}${createAction[1]}</button>` : ""}
         </header>
         <div id="scan-status" class="discovery-status" role="status"></div>
         <div id="filters"></div>
         <div id="scan-warnings"></div>
-        ${projectPickerVisible() ? '<div id="project-picker" class="project-picker wide-content" aria-label="Choose a project"></div>' : state.section === "retired" ? '<div id="archives" class="wide-content"></div>' : `<div class="content-split ${state.selected ? "has-selection" : ""}"><div class="library-list" id="library-list" aria-label="Discovered files"></div><section class="detail" id="detail" aria-label="File details"></section></div>`}
+        ${projectPickerVisible() ? '<div id="project-picker" class="project-picker wide-content" aria-label="Choose a project"></div>' : state.section === "retired" ? '<div id="archives" class="wide-content"></div>' : `<div class="content-split ${state.selected ? "has-selection" : ""}"><div class="library-list" id="library-list" aria-label="Discovered files">${personal ? `<div class="library-search">${searchField(info.search)}</div>` : ""}<div id="library-results"></div></div><section class="detail" id="detail" aria-label="File details"></section></div>`}
       </main>
     </div>`;
   renderScanStatus();
@@ -433,10 +445,10 @@ function renderFilters() {
               ? ["plugin", "system"].includes(item.scope)
               : item.scope === "project" || item.projectIds?.length,
         ).filter((item) => state.section !== "projects" || inProject(item, state.projectId));
-  target.innerHTML = `<div class="filterbar"><div class="browse-controls">
-    ${["personal", "projects", "instructions", "plugins"].includes(state.section) ? `<div class="local-views" role="group" aria-label="File view"><button data-action="view" data-view="tree" aria-pressed="${state.view === "tree"}">Tree</button><button data-action="view" data-view="list" aria-pressed="${state.view === "list"}">List</button></div>` : ""}
-    ${state.view === "tree" && ["personal", "projects", "instructions", "plugins"].includes(state.section) ? '<div class="tree-expansion" role="group" aria-label="Tree expansion"><button data-action="expand-all">Expand all</button><button data-action="collapse-all">Collapse all</button></div>' : ""}
-    </div>
+  target.innerHTML = `<div class="filterbar">${hasHierarchy() ? `<div class="browse-controls">
+    <div class="local-views" role="group" aria-label="File view"><button data-action="view" data-view="tree" aria-pressed="${state.view === "tree"}">Tree</button><button data-action="view" data-view="list" aria-pressed="${state.view === "list"}">List</button></div>
+    ${state.view === "tree" ? '<div class="tree-expansion" role="group" aria-label="Tree expansion"><button data-action="expand-all">Expand all</button><button data-action="collapse-all">Collapse all</button></div>' : ""}
+    </div>` : ""}
     ${
       state.section === "personal"
         ? `<div class="local-views library-views" role="group" aria-label="Library view">${[
@@ -519,15 +531,12 @@ function renderList() {
     renderArchives();
     return;
   }
-  const list = $("#library-list");
+  const list = $("#library-results");
   if (!list) return;
   const items = visibleItems();
-  const tree =
-    state.view === "tree" &&
-    ["personal", "projects", "instructions", "plugins"].includes(state.section);
-  if (tree) {
+  if (hasHierarchy() && state.view === "tree") {
     $("#result-count").textContent =
-      `${items.length} ${state.section === "personal" ? (items.length === 1 ? "skill" : "skills") : items.length === 1 ? "file" : "files"}`;
+      `${items.length} ${items.length === 1 ? "file" : "files"}`;
     const nodes = buildHierarchy(items, state.data.projects, {
       section: state.section,
       projectId: state.projectId,
@@ -537,7 +546,7 @@ function renderList() {
       $("#result-count").textContent =
         `${items.length} ${items.length === 1 ? "skill" : "skills"} in ${nodes.length} ${nodes.length === 1 ? "group" : "groups"}`;
     list.innerHTML =
-      `<p class="hierarchy-note">${state.section === "plugins" ? "Open a plugin to load its read-only files." : state.section === "personal" ? "Linked locations share one original." : "Discovered files, not verified session loading."}</p>` +
+      `<p class="hierarchy-note">${state.section === "plugins" ? "Open a plugin to load its read-only files." : "Discovered files, not verified session loading."}</p>` +
       (nodes.length
         ? renderHierarchy(nodes, {
             selected: state.selected,
@@ -624,7 +633,7 @@ function renderDetail() {
     <div class="detail-title-row"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}${!state.editing ? `<button class="icon-button ghost close-file" data-action="back" aria-label="Close file" title="Close file">${icon("close")}</button>` : ""}</div>
     <div class="detail-source">${esc(itemSource(item) || scopeName(item.scope))}${item.appProvided ? " · App-provided" : ""}${registration ? " · Pending registration" : !item.writable ? " · Read-only" : ""}</div>
     ${isSkill && item.description && !state.editing ? `<p class="detail-description">${esc(item.description.length > 220 ? `${item.description.slice(0, 220)}…` : item.description)}</p>${item.description.length > 220 ? `<details class="description-disclosure"><summary>Full description</summary><p>${esc(item.description)}</p></details>` : ""}` : ""}
-    ${!state.editing ? `<div class="detail-actions">${primaryAction ? `<button class="primary" data-action="${primaryAction[0]}">${primaryAction[1]}</button>` : ""}<details class="more-actions"><summary>More actions</summary><div class="more-action-items"><button data-action="history">View history</button>${isSkill ? '<button data-action="similar">Find similar skills</button>' : ""}${isSkill && (item.writable || adoption) ? '<button data-action="copy">Create personal copy</button>' : ""}${item.scope === "personal" && item.writable ? '<button class="danger" data-action="retire">Retire skill</button>' : ""}</div></details></div>` : ""}
+    ${!state.editing ? `<div class="detail-actions">${primaryAction ? `<button class="primary" data-action="${primaryAction[0]}">${primaryAction[1]}</button>` : ""}${item.library?.status === "registered" ? '<button data-action="skill-connections">Manage clients</button>' : ""}<details class="more-actions"><summary>More actions</summary><div class="more-action-items"><button data-action="history">View history</button>${isSkill ? '<button data-action="similar">Find similar skills</button>' : ""}${isSkill && (item.writable || adoption) ? '<button data-action="copy">Create personal copy</button>' : ""}${item.scope === "personal" && item.writable ? '<button class="danger" data-action="retire">Retire skill</button>' : ""}</div></details></div>` : ""}
     </div>
     ${!state.editing && !auxiliary ? `<div class="tabs" role="tablist" aria-label="File information">${tabs.map(([key, label]) => `<button id="tab-${key}" class="tab ${state.tab === key ? "active" : ""}" data-action="tab" data-tab="${key}" role="tab" tabindex="${state.tab === key ? "0" : "-1"}" aria-selected="${state.tab === key}" aria-controls="tab-panel">${label}</button>`).join("")}</div>` : ""}
     <div class="tab-panel" id="tab-panel" ${!state.editing && !auxiliary ? `role="tabpanel" aria-labelledby="tab-${state.tab}" tabindex="0"` : 'role="region" aria-labelledby="detail-title"'}></div>`;
@@ -641,11 +650,11 @@ function skillConnections(item) {
   const copy = {
     native: ["Client or shared original", "Review adoption"],
     pending: ["Pending library registration", "Review registration"],
-    registered: ["Personal library", "Manage connections"],
+    registered: ["Personal library", "Manage clients"],
   };
   const [label, action] = copy[item.library.status] || [];
   if (!label) return "";
-  return `<section class="file-locations"><h3>Connections</h3><p class="field-help">${label}</p>${item.library.status !== "native" || item.library.adoptable ? `<div><button data-action="skill-connections">${action}</button></div>` : ""}</section>`;
+  return `<section class="file-locations"><h3>Connections</h3><p class="field-help">${label}</p>${item.library.status === "pending" || item.library.adoptable ? `<div><button data-action="skill-connections">${action}</button></div>` : ""}</section>`;
 }
 
 function renderTab() {
@@ -905,66 +914,186 @@ function showLibraryRootForm(action, root) {
   focusElement($("#library-root-form input", dialog));
 }
 
-async function showLibrarySettings(returnTo, source) {
-  const settings = await api("library-settings");
-  if (source && (!dialog.open || !dialog.contains(source))) return;
-  const profiles = settings.clients.map((client) => {
-    const status = client.connected ? client.automatic ? "Connected" : "Review and approve each new skill link." : "Available to connect";
-    const folderNotice = client.safe && !client.detected ? '<p>The client folder is missing.</p>' : "";
-    return `<div class="connection-row"><div><strong>${esc(client.name)}</strong><p>${esc(status)}</p>${folderNotice}<p class="mono">${esc(client.path)}</p>${client.error ? `<p class="connection-error-text">${esc(client.error)}</p>` : ""}</div><div class="connection-actions">${client.safe ? `<button data-dialog="client-profile" data-client="${client.id}" data-confirmed="${client.automatic}">${client.connected ? "Review connection" : "Connect"}</button>` : ""}${client.connected ? `<button data-dialog="disconnect-client" data-client="${client.id}">Disconnect</button>` : ""}</div></div>`;
+const connectionTabs = [
+  ["connected", "Connected"],
+  ["not-connected", "Not connected"],
+];
+
+function connectionProfile(client) {
+  const status = client.connected
+    ? `<p>${client.automatic ? "Automatic links for new skills" : "Review each new link"}</p>`
+    : "";
+  const folderNotice = client.safe && !client.detected ? '<p>The client folder is missing.</p>' : "";
+  const profileAction = client.safe && !client.connected
+    ? `<button type="button" class="primary" data-dialog="client-profile" data-client="${client.id}">Connect ${esc(client.name)}</button>`
+    : "";
+  const disconnect = client.connected ? `<button data-dialog="disconnect-client" data-client="${client.id}">Disconnect</button>` : "";
+  return `<div class="connection-row"><div><strong>${esc(client.name)}</strong>${status}${folderNotice}<p class="mono">${esc(client.path)}</p>${client.error ? `<p class="connection-error-text">${esc(client.error)}</p>` : ""}</div><div class="connection-actions">${profileAction}${disconnect}</div></div>`;
+}
+
+function clientConnections(clients) {
+  const current = state.connectionsTab;
+  const connectedCount = clients.filter(({ connected }) => connected).length;
+  const canConnect = clients.some(({ connected, safe }) => !connected && safe);
+  const shortcut = canConnect
+    ? `<button type="button" class="primary" data-dialog="show-disconnected-clients" ${current === "connected" ? "" : "hidden"}>Connect a client</button>`
+    : connectedCount > 0 && connectedCount === clients.length ? '<span class="connection-summary">All clients connected</span>' : "";
+  const tabs = connectionTabs.map(([id, label]) =>
+    `<button type="button" class="tab ${id === current ? "active" : ""}" id="clients-tab-${id}" role="tab" aria-selected="${id === current}" tabindex="${id === current ? 0 : -1}" aria-controls="clients-panel-${id}" data-dialog="connections-tab" data-group="${id}">${label} (${id === "connected" ? connectedCount : clients.length - connectedCount})</button>`
+  ).join("");
+  const panels = connectionTabs.map(([id]) => {
+    const connected = id === "connected";
+    const profiles = clients.filter((client) => client.connected === connected).map(connectionProfile).join("");
+    const empty = connected ? "No clients are connected." : "All supported clients are connected.";
+    const reviewLinks = connected && profiles ? '<div class="connection-panel-actions"><p class="field-help">To change access for a skill, open the skill and select <strong>Manage clients</strong>.</p><button type="button" class="ghost" data-dialog="reconcile-library">Review pending links</button></div>' : "";
+    return `<div role="tabpanel" id="clients-panel-${id}" aria-labelledby="clients-tab-${id}" tabindex="0" ${id === current ? "" : "hidden"}>${profiles || `<p class="field-help">${empty}</p>`}${reviewLinks}</div>`;
   }).join("");
-  openDialog("Settings", `${settings.recovery ? `<p class="notice error">${esc(settings.recovery)}</p>` : ""}${libraryRootSettings(settings)}${settings.libraryId ? `<section class="library-settings-section"><h3>Client connections</h3><p class="field-help">Links make skill folders available at the paths below. Runtime loading is unverified.</p>${profiles}<div><button data-dialog="reconcile-library">Review pending links</button></div></section>` : ""}`, '<button data-dialog="close">Close</button>', { wide: true, context: { root: settings.root } });
-  if (returnTo) {
-    const target = $(`[data-library-action="${returnTo}"]`, dialog);
-    const disclosure = target?.closest("details");
-    if (disclosure) disclosure.open = true;
-    focusElement(target);
+  return `<section class="library-settings-section"><div class="connection-heading"><h3>Client connections</h3>${shortcut}</div><div class="tabs connection-tabs" role="tablist" aria-label="Client connections">${tabs}</div>${panels}</section>`;
+}
+
+function selectConnectionsTab(id) {
+  state.connectionsTab = id;
+  const shortcut = $('[data-dialog="show-disconnected-clients"]', dialog);
+  if (shortcut) shortcut.hidden = id !== "connected";
+  for (const tab of dialog.querySelectorAll('[data-dialog="connections-tab"]')) {
+    const active = tab.dataset.group === id;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+    if (active) focusElement(tab);
   }
 }
 
-async function showClientProfile(client, confirmed) {
-  if (client === "claude") return showLibraryReview({ action: "connect", client });
-  openDialog(`Connect ${clientLabels[client]}`, `<form class="library-form" id="client-connection-form">
-    <div>
-      <label for="client-compatibility">Have you confirmed that this client can load linked skills?</label>
-      <div id="client-compatibility-help" class="field-help">
-        <p>These options only control how the app creates links in the client folder. The links point to skills in the library.</p>
-        <p><strong>Yes.</strong> The app creates links automatically for new skills that use this client.</p>
-        <p><strong>No.</strong> The app leaves new links pending. Use <strong>Review pending links</strong> in Settings to approve each link.</p>
-        <p>Both options keep existing links.</p>
-        <p>To move a client skill to the library, open the skill. Then select <strong>Review adoption</strong>.</p>
-      </div>
-      <select id="client-compatibility" name="status" aria-describedby="client-compatibility-help"><option value="trial">No, review each link</option><option value="confirmed"${confirmed ? " selected" : ""}>Yes, enable automatic links</option></select>
-    </div>
-    <div class="dialog-form-footer"><button type="button" data-dialog="library-settings">Back</button><button class="primary" type="submit">Review connection</button></div>
-  </form>`, "", { action: "client-connection", context: client });
+async function showLibrarySettings({ rootAction, client, source } = {}) {
+  const settings = await api("library-settings");
+  if (source && (!dialog.open || !dialog.contains(source))) return;
+  const profile = settings.clients.find((entry) => entry.id === client);
+  if (profile) state.connectionsTab = profile.connected ? "connected" : "not-connected";
+  state.connectionsTab ??= settings.clients.some((entry) => entry.connected) ? "connected" : "not-connected";
+  openDialog("Settings", `${settings.recovery ? `<p class="notice error">${esc(settings.recovery)}</p>` : ""}${libraryRootSettings(settings)}${settings.libraryId ? clientConnections(settings.clients) : ""}`, '<button data-dialog="close">Close</button>', { wide: true, context: { root: settings.root } });
+  if (rootAction) {
+    const target = $(`[data-library-action="${rootAction}"]`, dialog);
+    const disclosure = target?.closest("details");
+    if (disclosure) disclosure.open = true;
+    focusElement(target);
+  } else if (profile) {
+    const action = $(`[data-dialog="client-profile"][data-client="${profile.id}"]`, dialog);
+    focusElement(action || $(`#clients-tab-${state.connectionsTab}`, dialog));
+  }
+}
+
+function showClientProfile(client, confirmed = false, importMode = "client") {
+  const name = clientLabels[client];
+  const imports = `<fieldset class="import-options">
+    <legend>Where should ${name} skills be available?</legend>
+    <label class="checkbox-label"><input type="radio" name="importMode" value="client" ${importMode === "client" ? "checked" : ""}><span><strong>Only ${name}</strong><small>You can enable other clients for each skill later.</small></span></label>
+    <label class="checkbox-label"><input type="radio" name="importMode" value="all" ${importMode === "all" ? "checked" : ""}><span><strong>All connected clients</strong><small>Includes clients you connect later. You can turn off individual clients for each skill.</small></span></label>
+    <p class="field-help">In the review, choose which skill folders to move to the library. Each gets a link at its original path. You can also connect without moving any skills.</p>
+  </fieldset>`;
+  const evidence = client === "claude" ? "" : `<div>
+    <label for="client-compatibility">Have you confirmed that ${name} can load linked skills?</label>
+    <select id="client-compatibility" name="status" aria-describedby="client-compatibility-help"><option value="trial">No, review each link</option><option value="confirmed"${confirmed ? " selected" : ""}>Yes, enable automatic links</option></select>
+    <p class="field-help" id="client-compatibility-help">Automatic linking applies to new skills enabled for this client. You can approve pending links in Settings.</p>
+  </div>`;
+  openDialog(`Connect ${name}`, `<form class="library-form" id="client-connection-form">${imports}${evidence}<div class="dialog-form-footer"><button type="button" data-dialog="library-settings">Back to Settings</button><button class="primary" type="submit">Review connection</button></div></form>`, "", { action: "client-connection", context: { client } });
+}
+
+function skillLinkRows(skill, editable = false) {
+  return skill.links.map((link) => {
+    const preferred = skill.selection?.mode === "all" || skill.selection?.clients?.includes(link.client);
+    const status = link.status === "missing"
+      ? (link.desired ? "Link pending" : "No link")
+      : link.status === "foreign-matching" ? "Existing link managed outside this app" : libraryStatus[link.status];
+    const name = clientLabels[link.client];
+    const label = editable
+      ? `<label class="checkbox-label"><input type="checkbox" name="selection-client" value="${link.client}" ${preferred ? "checked" : ""}>${name}</label>`
+      : `<strong>${name}</strong>`;
+    return `<div class="connection-row"><div>${label}
+      <p>${link.connected ? "Connected" : "Not connected"} · ${esc(status)}</p><p class="mono">${esc(link.path)}</p>${link.target ? `<p class="mono">→ ${esc(link.target)}</p>` : ""}</div></div>`;
+  }).join("");
+}
+
+function policyFields(skill) {
+  const all = skill.selection.mode === "all";
+  return `<label>Availability<select name="selection-mode"><option value="all" ${all ? "selected" : ""}>All connected clients</option><option value="explicit" ${all ? "" : "selected"}>Specific clients</option></select></label>
+    <fieldset class="policy-clients"><legend>Enable for these clients</legend>${skillLinkRows(skill, true)}</fieldset>
+    <p class="field-help">Checked clients are selected for this skill, including when they connect later. Clear all clients to keep it only in the library. Link status shows the current files on disk. Runtime loading is unverified.</p>`;
 }
 
 async function showSkillConnections() {
   const { item } = state.detail;
   const settings = await api("library-settings");
+  if (item.id !== state.selected) return;
   const skill = settings.skills.find(({ id }) => id === item.id);
   const action = { native: "adopt", pending: "register", registered: "policy" }[item.library.status];
   if (!action) return;
-  const links = skill?.links.map((link) => `<div class="connection-row"><div><strong>${clientLabels[link.client]}</strong><p>${esc(link.status === "missing" ? link.desired ? "Pending link" : "No app link" : libraryStatus[link.status])}</p><p class="mono">${esc(link.path)}</p>${link.target ? `<p class="mono">→ ${esc(link.target)}</p>` : ""}</div></div>`).join("") || "";
+  if (action === "policy" && !skill?.selection) throw new Error("This skill is no longer registered. Refresh files.");
   const migration = action === "adopt" ? `<p>Review moving this whole skill folder to the active library.</p><p class="source-path mono">${esc(item.path)}</p><label class="checkbox-label"><input type="checkbox" name="migrate-aliases">Review existing client aliases</label>` : "";
-  openDialog(`${item.name} connections`, `<form class="library-form" id="skill-connection-form">${migration}${selectionFields(skill?.selection || undefined)}${links ? `<div><h3>Link locations</h3><p class="field-help">Runtime loading is unverified.</p>${links}</div>` : ""}<div class="dialog-form-footer">${cancelButton}${action === "policy" ? '<button type="button" data-dialog="reconcile-skill">Review pending links</button>' : ""}<button class="primary" type="submit">${action === "adopt" ? "Review adoption" : action === "register" ? "Review registration" : "Review selection"}</button></div></form>`, "", { action: "skill-connection", context: { action, id: item.id }, wide: true });
+  const fields = action === "policy" ? policyFields(skill) : selectionFields(skill?.selection || undefined);
+  const locations = action === "register" && skill ? `<div><h3>Link locations</h3><p class="field-help">Runtime loading is unverified.</p>${skillLinkRows(skill)}</div>` : "";
+  const title = action === "policy" ? `Manage clients for ${item.name}` : `${item.name} connections`;
+  const reviewLabel = { adopt: "Review adoption", register: "Review registration", policy: "Review changes" }[action];
+  openDialog(title, `<form class="library-form" id="skill-connection-form">${migration}${fields}${locations}<div class="dialog-form-footer">${cancelButton}${action === "policy" ? '<button type="button" data-dialog="reconcile-skill">Review pending links</button>' : ""}<button class="primary" type="submit">${reviewLabel}</button></div></form>`, "", { action: "skill-connection", context: { action, id: item.id }, wide: true });
+}
+
+function reviewRow(row) {
+  const adopt = row.operation === "adopt";
+  const operation = adopt ? "Move to library" : linkAction[row.operation];
+  const label = row.enabled
+    ? `<label class="checkbox-label"><input type="checkbox" name="review-row" value="${esc(row.id)}" ${row.checked !== false ? "checked" : ""} ${row.required ? "required" : ""} ${adopt ? "data-adoption" : ""}>${esc(row.label)}${operation ? ` · ${operation}` : ""}</label>`
+    : `<strong>${esc(row.label)}${row.status ? ` · ${esc(libraryStatus[row.status] || row.status)}` : ""}</strong>`;
+  return `<div class="connection-row review-row"><div>${label}<p class="mono">${esc(row.path || "")}</p>${row.target && row.operation !== "remove" ? `<p class="mono">→ ${esc(row.target)}</p>` : ""}${row.message ? `<p>${esc(row.message)}</p>` : ""}</div></div>`;
+}
+
+function adoptionRows(groups, children, trial) {
+  if (!groups.length) return "";
+  const byGroup = new Map(groups.map((row) => [row.id, []]));
+  for (const row of children) byGroup.get(row.group)?.push(row);
+  const rows = groups.map((row) => {
+    const links = byGroup.get(row.id);
+    return `<div class="import-group">${reviewRow(row)}${links.length ? `<fieldset class="import-links" ${row.checked === false ? "disabled" : ""}><legend>Links in other clients</legend>${links.map(reviewRow).join("")}</fieldset>` : ""}</div>`;
+  }).join("");
+  return `<section class="import-review"><div class="review-heading"><h3>Skills to move to the library</h3><button type="button" data-dialog="clear-adoptions">Select none</button></div><p class="field-help">Each selected folder moves to the path shown. The app creates a link at the original path as part of the move.${trial ? " For this trial connection, select each skill whose replacement link you approve." : ""}</p>${rows}</section>`;
+}
+
+function selectionLabel(value) {
+  if (value.mode === "all") return "All connected clients, including clients connected later";
+  return value.clients.map((id) => clientLabels[id]).join(", ") || "Library only";
 }
 
 async function showLibraryReview(input, source) {
   const review = await api("library-review", input);
   if (source && (!dialog.open || !dialog.contains(source))) return;
-  const titles = { create: "Create library", open: "Open library", relocate: "Relocate library", connect: "Connect client", disconnect: "Disconnect client", policy: "Change client selection", adopt: "Adopt personal skill", register: "Register library skill", reconcile: "Review pending links" };
+  if (input.action === "disconnect") {
+    const name = clientLabels[input.client];
+    const removals = review.rows.filter(({ operation, enabled }) => operation === "remove" && enabled);
+    const fields = review.rows.filter(({ required, enabled }) => required && enabled).map(({ id }) =>
+      `<input type="hidden" name="review-row" value="${esc(id)}">`).join("");
+    const links = removals.length ? `<details class="section-label"><summary>Links to remove (${removals.length})</summary><ul class="locations">${removals.map(({ path }) => `<li class="mono">${esc(path)}</li>`).join("")}</ul></details>` : "<p>There are no managed links to remove.</p>";
+    openDialog(`Disconnect ${name}`, `<form id="library-apply-form" class="library-form">${fields}<div><p>The app removes the links it manages for ${name} in the active library.</p><p>Your skills stay in the library. The app keeps links it does not manage.</p></div>${links}<div class="dialog-form-footer">${cancelButton}<button class="primary" type="submit">Disconnect</button></div></form>`, "", { action: "library-apply", context: { review, input } });
+    return;
+  }
+  const titles = { create: "Create library", open: "Open library", relocate: "Relocate library", connect: "Connect client", policy: "Change client selection", adopt: "Adopt personal skill", register: "Register library skill", reconcile: "Review pending links" };
   const connection = input.action === "connect" ? review.rows.find(({ id, required, enabled }) => id === "client" && required && enabled) : null;
+  const hiddenStatuses = { connect: ["owned"], policy: ["owned"], reconcile: ["owned", "foreign-matching"] };
   const changes = review.rows.filter((row) => row !== connection &&
-    (input.action !== "reconcile" || row.enabled || !["owned", "foreign-matching"].includes(row.status)));
+    (row.enabled || !hiddenStatuses[input.action]?.includes(row.status)));
   const hasChoices = changes.some(({ enabled }) => enabled);
-  const folder = connection ? `<div><input type="hidden" name="review-row" value="${esc(connection.id)}"><strong>Client skill folder</strong><p class="mono">${esc(connection.path)}</p><p class="field-help">This is where the app creates skill links for this client.</p></div>` : "";
-  const rows = changes.map((row) => `<div class="connection-row review-row"><div>${row.enabled ? `<label class="checkbox-label"><input type="checkbox" name="review-row" value="${esc(row.id)}" ${row.checked !== false ? "checked" : ""} ${row.required ? "required" : ""}>${esc(row.label)}${row.operation ? ` · ${linkAction[row.operation]}` : ""}</label>` : `<strong>${esc(row.label)}${row.status ? ` · ${esc(libraryStatus[row.status] || row.status)}` : ""}</strong>`}<p class="mono">${esc(row.path || "")}</p>${row.target && row.operation !== "remove" ? `<p class="mono">→ ${esc(row.target)}</p>` : ""}${row.message ? `<p>${esc(row.message)}</p>` : ""}</div></div>`).join("");
-  const linkHelp = connection ? `<p class="field-help">${hasChoices ? "Select the skill link changes to apply now." : "There are no skill link changes to select."}</p>` : "";
-  const findings = review.inventory.length ? `<details class="section-label"><summary>Existing skills and links (${review.inventory.length})</summary><p class="field-help">This list shows what is already in the client folder.</p><ul class="locations">${review.inventory.map((item) => `<li>${esc(item.name)} · ${item.kind === "native" ? "Native skill" : "Existing link"}<br>${esc(item.path)}</li>`).join("")}</ul></details>` : "";
-  const applyLabel = connection ? hasChoices ? "Save connection and apply selected links" : "Save connection" : "Apply reviewed changes";
-  openDialog(titles[input.action], `<form id="library-apply-form" class="library-form">${folder}${linkHelp}${rows || (connection ? "" : '<p class="field-help">There are no link changes to review.</p>')}${findings}<div class="dialog-form-footer">${cancelButton}${connection || hasChoices ? `<button class="primary" type="submit">${applyLabel}</button>` : ""}</div></form>`, "", { action: "library-apply", context: { review, input }, wide: true });
+  const folder = connection ? `<div><input type="hidden" name="review-row" value="${esc(connection.id)}"><strong>${clientLabels[input.client]} skill folder</strong><p class="mono">${esc(connection.path)}</p></div>` : "";
+  const groups = changes.filter((row) => row.operation === "adopt");
+  const imports = adoptionRows(groups, changes.filter((row) => row.group), input.evidence?.status === "trial");
+  const regular = changes.filter((row) => !row.group && row.operation !== "adopt");
+  const rows = regular.map(reviewRow).join("");
+  const linkHelp = connection && regular.length ? '<h3>Links for existing library skills</h3>' : "";
+  const findings = review.inventory.length ? `<details class="section-label"><summary>${connection ? "Other skills and links" : "Existing skills and links"} (${review.inventory.length})</summary><ul class="locations">${review.inventory.map((item) => `<li>${esc(item.name)} · ${item.kind === "native" ? "Native skill" : "Existing link"}<br>${esc(item.path)}${item.message ? `<br>${esc(item.message)}` : ""}</li>`).join("")}</ul></details>` : "";
+  const availability = groups.length ? (input.importMode === "all" ? selectionLabel({ mode: "all" }) : `Only ${clientLabels[input.client]}`) : input.selection && selectionLabel(input.selection);
+  const scope = availability ? `<p><strong>${groups.length ? "Availability for imported skills" : "New availability"}</strong><br>${esc(availability)}</p>` : "";
+  const applyLabel = connection ? "Save connection" : "Apply reviewed changes";
+  const empty = !rows && !imports ? `<p class="field-help">${connection ? "There are no skill moves or link changes to select." : "There are no link changes to review."}</p>` : "";
+  const back = input.importMode ? '<button type="button" data-dialog="import-options">Back</button>' : cancelButton;
+  openDialog(titles[input.action], `<form id="library-apply-form" class="library-form">${folder}${scope}${imports}${linkHelp}${rows}${empty}${findings}<div class="dialog-form-footer">${back}${connection || hasChoices ? `<button class="primary" type="submit" ${connection ? "data-save-connection" : ""}>${applyLabel}</button>` : ""}</div></form>`, "", { action: "library-apply", context: { review, input }, wide: true });
+  if (connection) updateConnectionSubmit();
 }
 
 async function newSkill(copy = false) {
@@ -1117,8 +1246,10 @@ async function handleAction(button) {
   const action = button.dataset.action;
   if (action === "library-settings" || action === "skill-connections") {
     if (!canLeave()) return;
-    if (action === "library-settings") await showLibrarySettings();
-    else await showSkillConnections();
+    if (action === "library-settings") {
+      state.connectionsTab = null;
+      await showLibrarySettings();
+    } else await showSkillConnections();
     return;
   }
   if (action === "open-project" || action === "project-picker") {
@@ -1350,6 +1481,10 @@ document.addEventListener("input", (event) => {
     state.query = event.target.value;
     renderActiveFilters();
     renderList();
+    if (state.section === "personal") {
+      state.listScroll = 0;
+      restoreList();
+    }
   }
   if (event.target.id === "editor") {
     state.draft = event.target.value;
@@ -1457,13 +1592,17 @@ dialog.addEventListener("submit", async (event) => {
       return;
     }
     if (dialogAction === "client-connection") {
-      await showLibraryReview({ action: "connect", client: dialogContext, evidence: { status: payload.status } });
+      await showLibraryReview({
+        action: "connect", client: dialogContext.client,
+        ...(payload.importMode ? { importMode: payload.importMode } : {}),
+        ...(payload.status ? { evidence: { status: payload.status } } : {}),
+      }, form);
       return;
     }
     if (dialogAction === "skill-connection") {
       await showLibraryReview({
         ...dialogContext, selection: selectedClients(data), migrateAliases: data.has("migrate-aliases"),
-      });
+      }, form);
       return;
     }
     if (dialogAction === "library-apply") {
@@ -1473,8 +1612,10 @@ dialog.addEventListener("submit", async (event) => {
       if (["open", "create", "relocate"].includes(input.action)) resetDetail();
       await refresh({ preserve: !["open", "create", "relocate"].includes(input.action) });
       if (input.id && state.selected) await selectItem(input.id);
+      else if (input.importMode && state.selected && data.getAll("review-row").includes(`adopt:${state.selected}`))
+        await selectItem(state.selected);
       notify(result.pending.length ? "Changes applied. Some link paths changed and remain pending." : "Reviewed changes applied.");
-      if (!input.id) await showLibrarySettings();
+      if (!input.id) await showLibrarySettings({ client: input.client });
       return;
     }
     delete payload["selection-mode"];
@@ -1519,7 +1660,10 @@ dialog.addEventListener("submit", async (event) => {
       );
     }
   } catch (error) {
-    if (reviewingLocation && (!dialog.open || !dialog.contains(form))) return;
+    if (!dialog.open || !dialog.contains(form)) {
+      if (!dialog.open && !reviewingLocation && !["client-connection", "skill-connection"].includes(dialogAction)) notify(error.message, true);
+      return;
+    }
     const target = $("#dialog-error");
     target.textContent = error.message;
     target.hidden = false;
@@ -1536,16 +1680,35 @@ dialog.addEventListener("click", async (event) => {
     dialog.close();
     return;
   }
+  if (action === "connections-tab") {
+    selectConnectionsTab(button.dataset.group);
+    return;
+  }
+  if (action === "show-disconnected-clients") {
+    selectConnectionsTab("not-connected");
+    return;
+  }
+  if (action === "clear-adoptions") {
+    for (const input of dialog.querySelectorAll("[data-adoption]")) {
+      input.checked = false;
+      updateImportLinks(input);
+    }
+    updateConnectionSubmit();
+    return;
+  }
   button.disabled = true;
   try {
-    if (action === "library-settings") await showLibrarySettings();
-    else if (action === "library-settings-back") await showLibrarySettings(dialogContext.action, button);
-    else if (action === "library-root") showLibraryRootForm(button.dataset.libraryAction, dialogContext.root);
-    else if (action === "client-profile") await showClientProfile(button.dataset.client, button.dataset.confirmed === "true");
+    if (action === "library-settings") await showLibrarySettings({ client: dialogContext?.client, source: button });
+    else if (action === "library-settings-back") await showLibrarySettings({ rootAction: dialogContext.action, source: button });
+    else if (action === "import-options") {
+      const { input } = dialogContext;
+      showClientProfile(input.client, input.evidence?.status === "confirmed", input.importMode);
+    } else if (action === "library-root") showLibraryRootForm(button.dataset.libraryAction, dialogContext.root);
+    else if (action === "client-profile") showClientProfile(button.dataset.client);
     else if (action === "disconnect-client")
-      await showLibraryReview({ action: "disconnect", client: button.dataset.client });
+      await showLibraryReview({ action: "disconnect", client: button.dataset.client }, button);
     else if (action === "reconcile-library" || action === "reconcile-skill")
-      await showLibraryReview({ action: "reconcile", ...(action === "reconcile-skill" ? { id: state.selected } : {}) });
+      await showLibraryReview({ action: "reconcile", ...(action === "reconcile-skill" ? { id: state.selected } : {}) }, button);
     else if (action === "template") {
       const field = $("#create-form").elements.body;
       if (
@@ -1587,7 +1750,10 @@ dialog.addEventListener("click", async (event) => {
       notify("Skill restored.");
     }
   } catch (error) {
-    if (action === "library-settings-back" && (!dialog.open || !dialog.contains(button))) return;
+    if (!dialog.open || !dialog.contains(button)) {
+      if (!dialog.open && ["restore-skill", "retire", "save"].includes(action)) notify(error.message, true);
+      return;
+    }
     const target = $("#dialog-error");
     target.textContent = error.message;
     target.hidden = false;
@@ -1596,9 +1762,35 @@ dialog.addEventListener("click", async (event) => {
   }
 });
 
+function updateConnectionSubmit() {
+  const button = $("[data-save-connection]", dialog);
+  if (!button) return;
+  const checked = $('input[name="review-row"][type="checkbox"]:enabled:checked', button.form);
+  button.textContent = checked ? "Save connection and apply changes" : "Save connection";
+}
+
+function updateImportLinks(input) {
+  const dependent = $("fieldset", input.closest(".import-group"));
+  if (dependent) dependent.disabled = !input.checked;
+}
+
 dialog.addEventListener("change", (event) => {
-  if (event.target.name === "selection-mode")
-    $("[data-client-options]", event.target.form).hidden = event.target.value !== "explicit";
+  const input = event.target;
+  if (input.hasAttribute("data-adoption")) updateImportLinks(input);
+  if (input.name === "review-row") updateConnectionSubmit();
+  if (!["selection-mode", "selection-client"].includes(input.name)) return;
+  const form = input.form;
+  if (dialogAction === "skill-connection" && dialogContext.action === "policy") {
+    const mode = form.elements["selection-mode"];
+    if (input === mode && mode.value === "all") {
+      for (const client of form.querySelectorAll('[name="selection-client"]')) client.checked = true;
+    } else if (input.name === "selection-client") {
+      mode.value = "explicit";
+    }
+    $('[data-dialog="reconcile-skill"]', form).disabled = true;
+  } else if (input.name === "selection-mode") {
+    $("[data-client-options]", form).hidden = input.value !== "explicit";
+  }
 });
 
 document.addEventListener("keydown", (event) => {

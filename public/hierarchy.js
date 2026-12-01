@@ -26,11 +26,6 @@ export function buildHierarchy(
       );
       if (projectId && project && project.id !== projectId) continue;
       if (section === 'projects' && !project) continue;
-      if (
-        section === 'personal' &&
-        (item.kind !== 'skill' || occurrence.scope !== 'personal')
-      )
-        continue;
       if (section === 'instructions' && item.kind === 'skill') continue;
       let rootKey = project ? `project:${project.id}` : 'global';
       let rootLabel = project?.name || 'Global instructions';
@@ -51,24 +46,6 @@ export function buildHierarchy(
             : location.slice(0, location.lastIndexOf('/'));
           rootKey = `system:${base}:${item.appProvided ? 'app' : 'other'}`;
           rootLabel = `${item.appProvided ? 'App-provided skills' : 'Managed skills'} · ${marker ? `~/${marker[1]}` : item.source}`;
-        }
-      }
-      if (section === 'personal') {
-        const marker = location.match(
-          /\/(\.(?:agents|codex|claude|kiro)\/skills)\//
-        );
-        if (occurrence.root) {
-          base = occurrence.root;
-          rootKey = `personal:${base}`;
-          rootLabel = base;
-        } else if (marker) {
-          base = location.slice(0, marker.index + marker[0].length - 1);
-          rootKey = `personal:${base}`;
-          rootLabel = `~/${marker[1]}`;
-        } else {
-          base = location.slice(0, location.lastIndexOf('/'));
-          rootKey = `personal:${base}`;
-          rootLabel = base;
         }
       }
       if (base && !location.startsWith(base + '/')) continue;

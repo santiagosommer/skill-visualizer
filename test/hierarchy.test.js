@@ -78,42 +78,6 @@ test('project trees mix instruction and skill leaves, while instructions exclude
   assert.ok(instructions.some((x) => x.key === 'global'));
 });
 
-test('personal hierarchy groups source roots and keeps shared aliases out of project branches', () => {
-  const personal = {
-    id: 'shared-personal',
-    kind: 'skill',
-    name: 'review',
-    writable: true,
-    locations: [
-      '/home/user/.agents/skills/review/SKILL.md',
-      '/home/user/.claude/skills/review/SKILL.md',
-      '/repo/skills/alias/SKILL.md'
-    ],
-    discoveredAt: [
-      { path: '/home/user/.agents/skills/review/SKILL.md', scope: 'personal' },
-      { path: '/home/user/.claude/skills/review/SKILL.md', scope: 'personal' },
-      {
-        path: '/repo/skills/alias/SKILL.md',
-        scope: 'project',
-        projectId: 'outer'
-      }
-    ]
-  };
-  const roots = buildHierarchy([personal, shared], projects, {
-    section: 'personal'
-  });
-  assert.deepEqual(
-    roots.map((root) => root.label),
-    ['~/.agents/skills', '~/.claude/skills']
-  );
-  const leaves = roots.flatMap(flatten);
-  assert.equal(leaves.length, 2);
-  assert.ok(leaves.every((leaf) => leaf.item.id === personal.id));
-  assert.ok(leaves.every((leaf) => leaf.label === 'SKILL.md'));
-  assert.notEqual(leaves[0].key, leaves[1].key);
-  assert.match(renderHierarchy(roots), /Linked original/);
-});
-
 test('folders are collapsed by default and explicit expand/collapse controls apply to all levels', () => {
   const roots = buildHierarchy([shared], projects, { section: 'projects' });
   assert.doesNotMatch(renderHierarchy(roots), /<details[^>]* open>/);

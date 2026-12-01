@@ -22,7 +22,7 @@ Use one active personal library for reusable skill folders. Keep the folders and
 
 User preference: dark by default. Use the Coolors palette #DCDCDD, #C5C3C6, #46494C, #4C5C68 and #1985A1. Derive dark graphite surfaces from charcoal, use silver text and reserve teal for primary actions, selection and focus. Use lighter teal for text links and a darker teal for buttons to preserve contrast. Keep red and green for error and success states. Keep compact navigation and distinct surface levels for long reading and editing sessions. Use familiar controls and a system font. Prioritize legibility, keyboard access and reduced motion. No marketing sections.
 
-Reduce cognitive load through stable placement and progressive disclosure. Show five main sections. Keep personal views and filters near the search results. Make the search scope explicit. Keep active filters visible. Show one primary action for the selected file. Put source paths, organization, history and similar skills behind clear controls. Give editing a focused workspace and preserve the user's position when they return.
+Reduce cognitive load through stable placement and progressive disclosure. Show five main sections. Keep personal views and filters near the search results. Make the search scope explicit. Keep active filters visible. Show personal skills in a list. Show one primary action for the selected file. Put source paths, organization, history and similar skills behind clear controls. Give editing a focused workspace and preserve the user's position when they return.
 
 This direction supports the user's request for an ADHD-friendly interface. It is a design goal, not a claim of clinical validation.
 

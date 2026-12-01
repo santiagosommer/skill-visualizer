@@ -60,6 +60,13 @@ test('a configured library separates portable selection, native inventory, check
   await reviewed(store, { action: 'reconcile', id: all.id });
   const original = location('dotfiles/work/agents/skills/all-clients');
   assert.equal(await fs.readlink(location('.claude/skills/all-clients')), original);
+  const foreignLink = location('.claude/skills/library-only');
+  await fs.symlink(location('dotfiles/work/agents/skills/library-only'), foreignLink, 'dir');
+  assert.deepEqual((await store.reviewLibrary(claude)).inventory, [
+    { name: 'library-only', path: foreignLink, kind: 'link' },
+    { name: 'native', path: path.dirname(nativeFile), kind: 'native' }
+  ]);
+  await fs.unlink(foreignLink);
   await reviewed(store, codex);
   await reviewed(store, kiro);
   const newlyCreated = await store.createSkill(payload('new-defaults'));
@@ -94,6 +101,175 @@ test('compatibility works without test details and the latest answer controls ne
   await connect({ status: 'confirmed' });
   await store.createSkill(payload('automatic-link'));
   assert.equal(await fs.readlink(location('.codex/skills/automatic-link')), location('dotfiles/work/agents/skills/automatic-link'));
+});
+
+test('connecting adopts only the reviewed originals with their identity, history and client preference', async (t) => {
+  const { store, location } = await fixture(t, false);
+  const original = await store.createSkill({ ...payload('local-review'), target: 'codex' });
+  const source = location('.codex/skills/local-review');
+  const target = location('library/skills/local-review');
+  await put(path.join(source, 'references/check.md'), 'Before');
+  const file = await store.readFile(original.id, 'references/check.md');
+  await store.saveFile({ id: original.id, file: 'references/check.md', version: file.version, content: 'After' });
+  await store.metadata({ id: original.id, favorite: true });
+  const skipped = location('.codex/skills/skip-this');
+  await put(path.join(skipped, 'SKILL.md'));
+  await reviewed(store, { action: 'create', path: '~/library' });
+  await reviewed(store, claude);
+  const input = { ...codex, importMode: 'client' };
+  const review = await store.reviewLibrary(input);
+  const adopt = review.rows.find((row) => row.id === `adopt:${original.id}`);
+  assert.equal(adopt.path, source);
+  assert.equal(adopt.target, target);
+  assert.ok((await fs.lstat(source)).isDirectory());
+  await missing(target);
+  await store.applyLibrary({ token: review.token, rows: ['client', adopt.id] });
+  assert.equal(await fs.readlink(source), target);
+  assert.ok((await fs.lstat(skipped)).isDirectory());
+  await missing(location('library/skills/skip-this'));
+  await missing(location('.claude/skills/local-review'));
+  const settings = await store.librarySettings();
+  assert.deepEqual(settings.skills.find(({ id }) => id === original.id).selection, explicit('codex'));
+  assert.equal(reviewStatus(settings, original.id, 'codex'), 'owned');
+  assert.equal((await store.readFile(original.id, 'references/check.md')).content, 'After');
+  assert.equal((await store.history(original.id, 'references/check.md')).revisions[0].content, 'Before');
+  assert.equal((await store.overview()).skills.find(({ id }) => id === original.id).favorite, true);
+  assert.equal((await store.reviewLibrary(codex)).inventory.some(({ path }) => path === source), false);
+});
+
+test('trial imports require a group choice, child links depend on it, and all follows future connections', async (t) => {
+  const { store, location } = await fixture(t);
+  await reviewed(store, claude);
+  const source = location('.kiro/skills/share-later');
+  await put(path.join(source, 'SKILL.md'));
+  const input = { ...kiro, importMode: 'all' };
+  const review = await store.reviewLibrary(input);
+  const group = review.rows.find((row) => row.operation === 'adopt');
+  const child = review.rows.find((row) => row.group === group.id);
+  assert.equal(group.checked, false);
+  assert.equal(child.path, location('.claude/skills/share-later'));
+  await assert.rejects(store.applyLibrary({ token: review.token, rows: ['client', child.id] }), { status: 400 });
+  await reviewed(store, input, ({ id }) => id === 'client');
+  assert.ok((await fs.lstat(source)).isDirectory());
+  assert.equal((await store.librarySettings()).skills.length, 0);
+  await reviewed(store, { action: 'disconnect', client: 'kiro' });
+  const next = await store.reviewLibrary(input);
+  await store.applyLibrary({ token: next.token, rows: ['client', group.id, child.id] });
+  const target = location('dotfiles/work/agents/skills/share-later');
+  assert.equal(await fs.readlink(source), target);
+  assert.equal(await fs.readlink(child.path), target);
+  await missing(location('.codex/skills/share-later'));
+  await reviewed(store, codex);
+  const settings = await store.librarySettings();
+  const skill = settings.skills[0];
+  assert.deepEqual(skill.selection, { mode: 'all' });
+  assert.equal(reviewStatus(settings, skill.id, 'codex'), 'owned');
+  assert.equal(skill.links.every(({ runtime }) => runtime === 'unverified'), true);
+});
+
+test('explicit availability survives disconnect and reconnect, including the library-only choice', async (t) => {
+  const { store, location } = await fixture(t);
+  await reviewed(store, claude);
+  const { id } = await store.createSkill(payload('toggle-clients'));
+  const set = (selection) => reviewed(store, { action: 'policy', id, selection }, ({ enabled }) => enabled);
+  await set(explicit('codex', 'kiro'));
+  await missing(location('.claude/skills/toggle-clients'));
+  await reviewed(store, codex);
+  assert.equal(reviewStatus(await store.librarySettings(), id, 'codex'), 'owned');
+  await reviewed(store, { action: 'disconnect', client: 'codex' });
+  await missing(location('.codex/skills/toggle-clients'));
+  await reviewed(store, codex);
+  assert.equal(reviewStatus(await store.librarySettings(), id, 'codex'), 'owned');
+  await set(explicit());
+  await reviewed(store, kiro);
+  assert.ok((await fs.lstat(location('dotfiles/work/agents/skills/toggle-clients'))).isDirectory());
+  assert.equal((await store.librarySettings()).skills[0].links.every(({ status }) => status === 'missing'), true);
+});
+
+test('bulk connection leaves aliased, conflicting and nested originals in place and preserves foreign links', async (t) => {
+  const { store, location } = await fixture(t);
+  const native = location('.claude/skills');
+  const library = location('dotfiles/work/agents/skills');
+  await store.createSkill({ ...payload('collision'), selection: explicit() });
+  await store.createSkill({ ...payload('foreign'), selection: explicit() });
+  await put(path.join(native, 'COLLISION/SKILL.md'));
+  await put(path.join(native, 'has-alias/SKILL.md'));
+  await put(path.join(native, 'nested/SKILL.md'));
+  await put(path.join(native, 'nested/child/SKILL.md'));
+  await put(path.join(native, 'eligible/SKILL.md'));
+  await fs.mkdir(location('.codex/skills'), { recursive: true });
+  const alias = location('.codex/skills/has-alias');
+  await fs.symlink(path.join(native, 'has-alias'), alias, 'dir');
+  await fs.symlink(path.join(library, 'foreign'), path.join(native, 'foreign'), 'dir');
+  await fs.symlink('missing', path.join(native, 'dangling'), 'dir');
+  const review = await store.reviewLibrary({ ...claude, importMode: 'all' });
+  assert.deepEqual(review.rows.filter(({ operation }) => operation === 'adopt').map(({ path: file }) => file), [path.join(native, 'eligible')]);
+  assert.deepEqual(review.inventory.map(({ name }) => name).sort(), ['COLLISION', 'dangling', 'foreign', 'has-alias', 'nested'].sort());
+  await store.applyLibrary({ token: review.token, rows: review.rows.filter(({ enabled }) => enabled).map(({ id }) => id) });
+  assert.equal(await fs.readlink(path.join(native, 'eligible')), path.join(library, 'eligible'));
+  for (const name of ['COLLISION', 'has-alias', 'nested']) assert.ok((await fs.lstat(path.join(native, name))).isDirectory());
+  assert.equal(await fs.readlink(alias), path.join(native, 'has-alias'));
+  assert.equal(await fs.readlink(path.join(native, 'foreign')), path.join(library, 'foreign'));
+  assert.equal(await fs.readlink(path.join(native, 'dangling')), 'missing');
+});
+
+test('stale imported originals invalidate the batch before any chosen skill moves', async (t) => {
+  const { store, location } = await fixture(t);
+  const client = location('.claude/skills');
+  await put(path.join(client, 'one/SKILL.md'));
+  await put(path.join(client, 'two/SKILL.md'));
+  const review = await store.reviewLibrary({ ...claude, importMode: 'client' });
+  await fs.rename(path.join(client, 'two'), location('displaced'));
+  await fs.symlink(location('displaced'), path.join(client, 'two'), 'dir');
+  await assert.rejects(store.applyLibrary({ token: review.token, rows: review.rows.filter(({ enabled }) => enabled).map(({ id }) => id) }), { code: 'STALE_REVIEW' });
+  assert.ok((await fs.lstat(path.join(client, 'one'))).isDirectory());
+  assert.equal(await fs.readlink(path.join(client, 'two')), location('displaced'));
+  assert.equal((await store.librarySettings()).clients.some(({ connected }) => connected), false);
+  assert.deepEqual(await fs.readdir(location('dotfiles/work/agents/skills')), []);
+});
+
+test('changes to skipped originals or optional links never move a skipped skill or unlink a foreign entry', async (t) => {
+  const { store, location } = await fixture(t);
+  await reviewed(store, codex);
+  const client = location('.claude/skills');
+  await put(path.join(client, 'included/SKILL.md'));
+  await put(path.join(client, 'skipped/SKILL.md'));
+  const review = await store.reviewLibrary({ ...claude, importMode: 'all' });
+  const group = review.rows.find((row) => row.operation === 'adopt' && row.label === 'included');
+  const child = review.rows.find((row) => row.group === group.id);
+  await put(path.join(client, 'skipped/new-file.md'), 'External edit');
+  await put(path.join(child.path, 'occupied.txt'), 'External file');
+  const applied = await store.applyLibrary({ token: review.token, rows: ['client', group.id, child.id] });
+  assert.deepEqual(applied.pending, [child.id]);
+  const settings = await store.librarySettings();
+  assert.equal(settings.skills.length, 1);
+  assert.equal(reviewStatus(settings, settings.skills[0].id, 'claude'), 'owned');
+  assert.equal(reviewStatus(settings, settings.skills[0].id, 'codex'), 'conflict');
+  assert.equal(await fs.readFile(path.join(child.path, 'occupied.txt'), 'utf8'), 'External file');
+  assert.equal(await fs.readFile(path.join(client, 'skipped/new-file.md'), 'utf8'), 'External edit');
+  await missing(location('dotfiles/work/agents/skills/skipped'));
+});
+
+test('an external edit during a multi-skill move rolls back earlier moves and preserves the edit', async (t) => {
+  const { options, location } = await fixture(t);
+  const client = location('.claude/skills');
+  for (const name of ['first', 'second']) await put(path.join(client, name, 'SKILL.md'));
+  const store = await createStore({
+    ...options,
+    transactionCheckpoint: async (phase) => {
+      if (phase === 'move') await put(path.join(client, 'second/external.md'), 'Someone else is editing');
+    }
+  });
+  await assert.rejects(reviewed(store, { ...claude, importMode: 'client' }), { status: 409 });
+  const settings = await store.librarySettings();
+  assert.equal(settings.recovery, null);
+  assert.equal(settings.clients.some(({ connected }) => connected), false);
+  assert.deepEqual(settings.skills, []);
+  for (const name of ['first', 'second']) {
+    assert.ok((await fs.lstat(path.join(client, name))).isDirectory());
+    assert.equal(await fs.readFile(path.join(client, name, 'SKILL.md'), 'utf8'), fixtureSkill);
+  }
+  assert.equal(await fs.readFile(path.join(client, 'second/external.md'), 'utf8'), 'Someone else is editing');
 });
 
 test('opening a copied manifest on another device keeps stable IDs and never installs links', async (t) => {
@@ -254,26 +430,34 @@ test('a second stale store cannot overwrite durable link ownership or ordinary m
 
 const crashScript = `
 import { createStore } from './lib/store.js';
-const [homeDir, dataDir, crashPoint] = process.argv.slice(1);
+const [homeDir, dataDir, crashPoint, input, occurrence] = process.argv.slice(1);
+let remaining = Number(occurrence);
 const store = await createStore({
   homeDir, dataDir,
   transactionCheckpoint: (phase) => {
-    if (phase === crashPoint) process.kill(process.pid, 'SIGKILL');
+    if (crashPoint === 'rollback:unlink' && phase === 'link') throw new Error('Force rollback');
+    if (phase === crashPoint && --remaining === 0) process.kill(process.pid, 'SIGKILL');
   }
 });
-const review = await store.reviewLibrary({ action: 'relocate', path: '~/moved' });
+const review = await store.reviewLibrary(JSON.parse(input));
 await store.applyLibrary({token: review.token, rows: review.rows.filter(({ enabled }) => enabled).map(({ id }) => id)});
 `;
+
+async function crashDuring(options, input, phase, occurrence = 1) {
+  const child = spawn(process.execPath, [
+    '--input-type=module', '-e', crashScript, options.homeDir, options.dataDir, phase, JSON.stringify(input), String(occurrence)
+  ], { stdio: 'inherit' });
+  const [exit, signal] = await once(child, 'exit');
+  assert.equal(exit, null);
+  assert.equal(signal, 'SIGKILL');
+}
 
 for (const phase of ['move', 'manifest', 'link', 'commit']) {
   test(`restart ${phase === 'commit' ? 'finishes' : 'rolls back'} relocation after process death at ${phase}`, async (t) => {
     const { store, options, location } = await fixture(t);
     const skill = await store.createSkill(payload('crash-test'));
     await reviewed(store, claude);
-    const child = spawn(process.execPath, ['--input-type=module', '-e', crashScript, options.homeDir, options.dataDir, phase], { stdio: 'inherit' });
-    const [exit, signal] = await once(child, 'exit');
-    assert.equal(exit, null);
-    assert.equal(signal, 'SIGKILL');
+    await crashDuring(options, { action: 'relocate', path: '~/moved' }, phase);
     const reopened = await createStore(options);
     const current = phase === 'commit' ? location('moved') : location('dotfiles/work/agents');
     const alternate = phase === 'commit' ? location('dotfiles/work/agents') : location('moved');
@@ -287,6 +471,35 @@ for (const phase of ['move', 'manifest', 'link', 'commit']) {
   });
 }
 
+for (const [phase, occurrence] of [['move', 2], ['link', 1], ['commit', 1]]) {
+  test(`bulk import restart at ${phase} preserves the originals and coherent client ownership`, async (t) => {
+    const { options, location } = await fixture(t);
+    const names = ['first-import', 'second-import'];
+    for (const name of names) await put(location('.claude/skills', name, 'SKILL.md'));
+    await crashDuring(options, { ...claude, importMode: 'client' }, phase, occurrence);
+    const reopened = await createStore(options);
+    const settings = await reopened.librarySettings();
+    const committed = phase === 'commit';
+    assert.equal(settings.recovery, null);
+    assert.equal(settings.clients.find(({ id }) => id === 'claude').connected, committed);
+    assert.equal(settings.skills.length, committed ? names.length : 0);
+    for (const name of names) {
+      const source = location('.claude/skills', name);
+      const target = location('dotfiles/work/agents/skills', name);
+      assert.equal(await fs.readFile(path.join(source, 'SKILL.md'), 'utf8'), fixtureSkill);
+      if (committed) {
+        const item = settings.skills.find((skill) => skill.name === name);
+        assert.equal(reviewStatus(settings, item.id, 'claude'), 'owned');
+        assert.equal(await fs.readlink(source), target);
+      } else {
+        assert.ok((await fs.lstat(source)).isDirectory());
+        await missing(target);
+      }
+    }
+    await missing(path.join(options.dataDir, 'library-operation.json'));
+  });
+}
+
 test('disconnect reviews ledger-owned links for entries removed from a synced manifest', async (t) => {
   const { store, location } = await fixture(t);
   await reviewed(store, claude);
@@ -296,8 +509,10 @@ test('disconnect reviews ledger-owned links for entries removed from a synced ma
   await fs.writeFile(manifestPath, JSON.stringify({ ...manifest, skills: [] }));
   await fs.rm(location('dotfiles/work/agents/skills/removed-on-disk'), { recursive: true });
   const review = await store.reviewLibrary({ action: 'disconnect', client: 'claude' });
-  assert.ok(review.rows.some(({ id, operation }) => id === `link:${skill.id}:claude` && operation === 'remove'));
-  await store.applyLibrary({ token: review.token, rows: review.rows.filter(({ enabled }) => enabled).map(({ id }) => id) });
+  assert.ok(review.rows.some(({ id, operation, required }) => id === `link:${skill.id}:claude` && operation === 'remove' && required));
+  await assert.rejects(store.applyLibrary({ token: review.token, rows: ['client'] }), { status: 400 });
+  assert.equal((await fs.lstat(location('.claude/skills/removed-on-disk'))).isSymbolicLink(), true);
+  await reviewed(store, { action: 'disconnect', client: 'claude' });
   await missing(location('.claude/skills/removed-on-disk'));
 });
 
@@ -397,12 +612,7 @@ test('restart can repeat an inverse link step interrupted before its journal upd
   const { store, options, location } = await fixture(t);
   await reviewed(store, claude);
   const skill = await store.createSkill(payload('inverse-checkpoint'));
-  const script = crashScript
-    .replace("if (phase === crashPoint) process.kill(process.pid, 'SIGKILL');",
-      "if (phase === 'link') throw new Error('Force rollback');\n" +
-      "if (phase === 'rollback:unlink') process.kill(process.pid, 'SIGKILL');");
-  const child = spawn(process.execPath, ['--input-type=module', '-e', script, options.homeDir, options.dataDir], { stdio: 'inherit' });
-  assert.deepEqual(await once(child, 'exit'), [null, 'SIGKILL']);
+  await crashDuring(options, { action: 'relocate', path: '~/moved' }, 'rollback:unlink');
   const reopened = await createStore(options);
   assert.equal((await reopened.librarySettings()).recovery, null);
   assert.equal(reviewStatus(await reopened.librarySettings(), skill.id, 'claude'), 'owned');
