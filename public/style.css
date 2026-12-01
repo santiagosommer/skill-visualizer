@@ -247,20 +247,6 @@ small {
   font-size: 22px;
   flex: none;
 }
-.brand-sub {
-  display: block;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  margin-top: 1px;
-}
-.nav-title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--muted);
-  padding: 18px 12px 7px;
-}
 .nav-button {
   width: 100%;
   border: 0;
@@ -283,35 +269,11 @@ small {
   height: 18px;
   flex: none;
 }
-.nav-count {
-  margin-left: auto;
-  font-size: 0.75rem;
-  color: var(--muted);
-  font-weight: 450;
-}
-.nav-sub {
-  padding-left: 38px;
-  font-size: 0.82rem;
-}
 .sidebar-foot {
   margin-top: auto;
   padding: 30px 12px 0;
   font-size: 0.8rem;
   color: var(--muted);
-}
-.local-mark {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 550;
-  color: var(--ink);
-}
-.local-mark:before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--success);
 }
 .sidebar-foot p {
   font-size: 0.75rem;
@@ -331,15 +293,6 @@ small {
   gap: 18px;
   border-bottom: 1px solid var(--line);
   flex: none;
-}
-.breadcrumbs {
-  font-size: 0.875rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.breadcrumbs span {
-  margin: 0 9px;
-  color: var(--line);
 }
 .search-wrap {
   position: relative;
@@ -379,33 +332,6 @@ small {
 .refresh svg {
   height: 18px;
   width: 18px;
-}
-.heading {
-  padding: 27px 30px 23px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex: none;
-}
-.heading p {
-  color: var(--muted);
-  font-size: 0.875rem;
-  margin-top: 7px;
-}
-.heading-actions {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-}
-.heading-actions button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.heading-actions svg {
-  width: 17px;
-  height: 17px;
 }
 .filterbar {
   display: flex;
@@ -524,11 +450,6 @@ small {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.pill.amber {
-  background: var(--primary-pale);
-  border-color: var(--primary-line);
-  color: var(--primary);
-}
 .pill.readonly {
   color: var(--accent);
 }
@@ -541,15 +462,6 @@ small {
 }
 .detail-top {
   padding: 25px 28px 0;
-}
-.detail-eyebrow {
-  font-size: 0.75rem;
-  display: flex;
-  gap: 7px;
-  color: var(--muted);
-  margin-bottom: 10px;
-  align-items: center;
-  flex-wrap: wrap;
 }
 .detail-title-row {
   display: flex;
@@ -631,7 +543,7 @@ small {
   left: 0;
   right: 0;
 }
-.tab-panel {
+.file-content {
   padding: 24px 28px;
   flex: 1;
 }
@@ -722,21 +634,6 @@ small {
   max-width: 40ch;
   font-size: 0.875rem;
 }
-.empty-icon {
-  width: 52px;
-  height: 52px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  color: var(--primary);
-  margin-bottom: 3px;
-}
-.empty-icon svg {
-  width: 24px;
-  height: 24px;
-}
 .list-empty {
   padding: 35px 14px;
   font-size: 0.85rem;
@@ -763,9 +660,6 @@ small {
   color: var(--danger);
   border-color: var(--danger-line);
 }
-.error-banner {
-  margin: 0 30px 16px;
-}
 .field-help {
   font-size: 0.78rem;
   color: var(--muted);
@@ -782,32 +676,6 @@ small {
   height: 16px;
   margin: 0;
   accent-color: var(--primary);
-}
-.file-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 20px;
-}
-.file-button {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  text-align: left;
-  font-family: "SFMono-Regular", Consolas, monospace;
-  font-size: 0.78rem;
-  padding: 10px;
-  border-color: transparent;
-  border-radius: 5px;
-  overflow-wrap: anywhere;
-}
-.file-button.current {
-  background: var(--primary-pale);
-  color: var(--primary);
-}
-.file-button small {
-  white-space: nowrap;
-  font-family: inherit;
 }
 .editor-toolbar {
   display: flex;
@@ -936,9 +804,6 @@ small {
 .archive-row button {
   flex: none;
 }
-.project-info {
-  margin-bottom: 18px;
-}
 .boot {
   display: flex;
   flex-direction: column;
@@ -1032,6 +897,8 @@ dialog::backdrop {
   font-size: 0.875rem;
   margin-bottom: 15px;
 }
+.dialog-body .create-example-help { margin: 0; }
+.create-example-help strong { color: var(--ink); }
 .dialog-footer {
   padding: 16px 25px;
   border-top: 1px solid var(--line);
@@ -1143,7 +1010,7 @@ dialog::backdrop {
     grid-template-columns: 370px minmax(0, 1fr);
   }
   .detail-top,
-  .tab-panel {
+  .file-content {
     padding-left: 40px;
     padding-right: 40px;
   }
@@ -1163,8 +1030,7 @@ dialog::backdrop {
   .content-split {
     grid-template-columns: 275px minmax(0, 1fr);
   }
-  .topbar,
-  .heading {
+  .topbar {
     padding-left: 22px;
     padding-right: 22px;
   }
@@ -1173,7 +1039,7 @@ dialog::backdrop {
     padding-right: 22px;
   }
   .detail-top,
-  .tab-panel {
+  .file-content {
     padding-left: 20px;
     padding-right: 20px;
   }
@@ -1187,15 +1053,6 @@ dialog::backdrop {
   }
   .search-wrap {
     width: 60%;
-  }
-  .breadcrumbs {
-    font-size: 0.8rem;
-  }
-  .heading {
-    align-items: flex-start;
-  }
-  .heading h1 {
-    font-size: 1.4rem;
   }
 }
 @media (max-width: 900px) {
@@ -1236,9 +1093,6 @@ dialog::backdrop {
   .topbar {
     gap: 10px;
   }
-  .heading-actions {
-    flex-wrap: wrap;
-  }
   .filterbar select {
     max-width: 180px;
   }
@@ -1265,10 +1119,7 @@ dialog::backdrop {
     font-size: 0;
     gap: 0;
   }
-  .brand-sub,
-  .sidebar-foot,
-  .nav-title,
-  .nav-count {
+  .sidebar-foot {
     display: none;
   }
   .sidebar nav {
@@ -1295,26 +1146,9 @@ dialog::backdrop {
     height: 61px;
     padding: 10px 16px;
   }
-  .breadcrumbs {
-    display: none;
-  }
   .search-wrap {
     width: 100%;
     max-width: none;
-  }
-  .heading {
-    padding: 22px 16px 16px;
-    gap: 12px;
-  }
-  .heading h1 {
-    font-size: 1.35rem;
-  }
-  .heading p {
-    font-size: 0.8rem;
-  }
-  .heading-actions button {
-    font-size: 0.8rem;
-    padding: 7px 9px;
   }
   .filterbar {
     padding: 0 16px 15px;
@@ -1336,7 +1170,7 @@ dialog::backdrop {
     overflow: visible;
   }
   .detail-top,
-  .tab-panel {
+  .file-content {
     padding-left: 16px;
     padding-right: 16px;
   }
@@ -1369,10 +1203,6 @@ dialog::backdrop {
   }
   .editor {
     height: 60dvh;
-  }
-  .error-banner {
-    margin-left: 16px;
-    margin-right: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1719,7 +1549,7 @@ dialog::backdrop {
 .is-editing .detail-top {
   padding-bottom: 0;
 }
-.is-editing .tab-panel {
+.is-editing .file-content {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -2016,7 +1846,7 @@ dialog::backdrop {
 .close-file svg { width: 18px; height: 18px; }
 .search-wrap input:focus-visible { border-color: var(--primary-line); }
 .detail-description { max-width: 68ch; }
-.file-button, .archive-row, .history-row { gap: 16px; }
+.archive-row, .history-row { gap: 16px; }
 @media (max-width: 620px) {
   .close-file { display: none; }
   .library-views button, .row-meta, .hierarchy-leaf .row-meta,

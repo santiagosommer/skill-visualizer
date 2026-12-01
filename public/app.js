@@ -70,7 +70,7 @@ const state = {
   loaded: null,
   draft: "",
   editing: false,
-  tab: "content",
+  fileView: "content",
   history: [],
   loading: false,
   token: "",
@@ -78,7 +78,6 @@ const state = {
   filtersOpen: false,
   connectionsTab: null,
   listScroll: 0,
-  lastSelected: null,
   listWindowScroll: 0,
 };
 const dialog = $("#dialog");
@@ -201,7 +200,6 @@ function rememberFocus(element = document.activeElement) {
     view: element.dataset.view,
     origin: element.dataset.origin,
     item: element.dataset.id,
-    tab: element.dataset.tab,
     filter: element.dataset.filter,
     section: element.dataset.section,
     treeKey: element.dataset.treeKey,
@@ -226,7 +224,6 @@ function restoreFocus(saved) {
       element.dataset.view === saved.view &&
       element.dataset.origin === saved.origin &&
       element.dataset.id === saved.item &&
-      element.dataset.tab === saved.tab &&
       element.dataset.filter === saved.filter &&
       element.dataset.section === saved.section &&
       element.dataset.treeKey === saved.treeKey,
@@ -590,7 +587,7 @@ function renderDetail() {
   const savedFocus = rememberFocus();
   syncEditingLayout();
   if (state.loading) {
-    target.innerHTML = `${modal ? `<div class="file-dialog-title detail-title-row"><h2 id="detail-title" tabindex="-1">Loading file…</h2>${closeFileButton()}</div>` : ""}<div class="tab-panel" aria-label="Loading file"><div class="skeleton short"></div><div class="skeleton"></div><div class="skeleton tall"></div></div>`;
+    target.innerHTML = `${modal ? `<div class="file-dialog-title detail-title-row"><h2 id="detail-title" tabindex="-1">Loading file…</h2>${closeFileButton()}</div>` : ""}<div class="file-content" aria-label="Loading file"><div class="skeleton short"></div><div class="skeleton"></div><div class="skeleton tall"></div></div>`;
     if (modal && !fileDialog.open) {
       fileDialog.showModal();
       focusElement($("#detail-title"));
@@ -609,11 +606,6 @@ function renderDetail() {
     registration ? ["skill-connections", "Review registration"] :
     adoption ? ["skill-connections", "Review adoption"] :
     isSkill ? ["copy", "Create personal copy"] : null;
-  const auxiliary = ["history", "similar"].includes(state.tab);
-  const tabs = [
-    ["content", "Content"],
-    ["files", "Files"],
-  ];
   const filePath = state.loaded?.path || item.path;
   const title = `<div class="detail-title-row${modal ? " file-dialog-title" : ""}"><div class="detail-title-text"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2><p class="detail-file-path mono" title="${esc(filePath)}">${esc(shortPath(filePath))}</p></div>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}${modal || !state.editing ? closeFileButton() : ""}</div>`;
   target.innerHTML = `${modal ? title : ""}<div class="detail-top">
@@ -623,20 +615,18 @@ function renderDetail() {
     ${isSkill && item.description && !state.editing ? `<p class="detail-description">${esc(item.description.length > 220 ? `${item.description.slice(0, 220)}…` : item.description)}</p>${item.description.length > 220 ? `<details class="description-disclosure"><summary>Full description</summary><p>${esc(item.description)}</p></details>` : ""}` : ""}
     ${!state.editing ? `<div class="detail-actions">${primaryAction ? `<button class="primary" data-action="${primaryAction[0]}">${primaryAction[1]}</button>` : ""}${item.library?.status === "registered" ? '<button data-action="skill-connections">Manage clients</button>' : ""}<details class="more-actions"><summary>More actions</summary><div class="more-action-items"><button data-action="history">View history</button>${isSkill ? '<button data-action="similar">Find similar skills</button>' : ""}${isSkill && (item.writable || adoption) ? '<button data-action="copy">Create personal copy</button>' : ""}${item.scope === "personal" && item.writable ? '<button class="danger" data-action="retire">Retire skill</button>' : ""}</div></details></div>` : ""}
     </div>
-    ${!state.editing && !auxiliary ? `<div class="tabs" role="tablist" aria-label="File information">${tabs.map(([key, label]) => `<button id="tab-${key}" class="tab ${state.tab === key ? "active" : ""}" data-action="tab" data-tab="${key}" role="tab" tabindex="${state.tab === key ? "0" : "-1"}" aria-selected="${state.tab === key}" aria-controls="tab-panel">${label}</button>`).join("")}</div>` : ""}
-    <div class="tab-panel" id="tab-panel" ${!state.editing && !auxiliary ? `role="tabpanel" aria-labelledby="tab-${state.tab}" tabindex="0"` : 'role="region" aria-labelledby="detail-title"'}></div>`;
-  renderTab();
+    <div class="file-content" id="file-content" role="region" aria-labelledby="detail-title" tabindex="0"></div>`;
+  renderFileContent();
   restoreFocus(savedFocus);
 }
 
-function renderTab() {
-  const target = $("#tab-panel");
+function renderFileContent() {
+  const target = $("#file-content");
   if (!target || !state.detail) return;
-  const item = state.detail.item;
-  if (state.tab === "content") {
+  if (state.fileView === "content") {
     if (!state.loaded) {
       target.innerHTML =
-        '<div class="notice">Select a text file from the Files tab.</div>';
+        '<div class="notice">No file content is available.</div>';
       return;
     }
     if (state.editing) {
@@ -644,11 +634,9 @@ function renderTab() {
     } else {
       target.innerHTML = `<article class="markdown">${/\.md$/i.test(state.file) ? markdown(state.loaded.content) : `<pre><code>${esc(state.loaded.content)}</code></pre>`}</article>`;
     }
-  } else if (state.tab === "files") {
-    target.innerHTML = `<p class="field-help files-help">Scripts are shown as text, never executed.</p><div class="file-list">${state.detail.files.map((file) => `<button class="file-button ${state.file === file.path ? "current" : ""}" data-action="file" data-file="${esc(file.path)}"><span>${esc(file.path)}</span><small>${file.size < 1024 ? `${file.size} B` : `${(file.size / 1024).toFixed(1)} KB`}</small></button>`).join("")}</div>`;
-  } else if (state.tab === "similar") {
+  } else if (state.fileView === "similar") {
     target.innerHTML = `<div class="auxiliary-heading"><button class="ghost" data-action="back-content">${icon("back")}Back to content</button><h3 id="detail-view-title" tabindex="-1">Similar skills</h3></div><p class="field-help files-help">Local text matches for your review. Files are never merged automatically.</p>${state.detail.similarities?.length ? state.detail.similarities.map((similar) => `<div class="similarity"><button class="ghost" data-action="select-any" data-id="${esc(similar.id)}">${esc(similar.name)}</button><p>${esc(similar.reason)}</p></div>`).join("") : '<div class="empty"><h3>No close matches found</h3><p>Text matching may miss skills with the same purpose.</p></div>'}`;
-  } else if (state.tab === "history") {
+  } else if (state.fileView === "history") {
     target.innerHTML = `<div class="auxiliary-heading"><button class="ghost" data-action="back-content">${icon("back")}Back to content</button><h3 id="detail-view-title" tabindex="-1">History</h3></div><p class="field-help files-help">${esc(state.file)} · Versions saved by this app.</p>${state.history.length ? state.history.map((revision) => `<div class="history-row"><div><p>${esc(date(revision.createdAt))}</p><small>${revision.content.length.toLocaleString("en")} ${revision.content.length === 1 ? "character" : "characters"}</small></div><button data-action="revision" data-id="${esc(revision.id)}">Review version</button></div>`).join("") : '<div class="empty"><h3>No saved versions yet</h3><p>Saving an edit preserves the previous version.</p></div>'}`;
   }
 }
@@ -707,14 +695,14 @@ function resetDetail() {
     file: "",
     draft: "",
     editing: false,
-    tab: "content",
+    fileView: "content",
     loading: false,
   });
 }
 
 function closeDetail() {
   if (!canLeave()) return;
-  const id = state.selected || state.lastSelected;
+  const id = state.selected;
   resetDetail();
   render();
   if (!focusRow(id)) focusElement($("#search") || $("#section-title"));
@@ -726,7 +714,6 @@ async function selectItem(id, any = false) {
   if (!canLeave()) return;
   rememberList();
   if (!state.selected) state.listWindowScroll = window.scrollY;
-  state.lastSelected = id;
   if (any) {
     const item = [...state.data.skills, ...state.data.instructions].find(
       (entry) => entry.id === id,
@@ -787,24 +774,6 @@ async function selectItem(id, any = false) {
     }
     notify(error.message, true);
   }
-}
-
-async function selectFile(file) {
-  if (!canLeave()) return;
-  const id = state.selected,
-    request = ++state.request;
-  const loaded = await api(
-    `file?id=${encodeURIComponent(id)}&file=${encodeURIComponent(file)}`,
-  );
-  if (request !== state.request) return;
-  state.file = file;
-  state.loaded = loaded;
-  state.draft = loaded.content;
-  state.editing = false;
-  state.tab = "content";
-  renderDetail();
-  $("#announcer").textContent = `Opened ${file}`;
-  focusElement($("#detail-title"));
 }
 
 function openDialog(
@@ -945,10 +914,7 @@ async function showLibrarySettings({ rootAction, client, source } = {}) {
   state.connectionsTab ??= settings.clients.some((entry) => entry.connected) ? "connected" : "not-connected";
   openDialog("Settings", `${settings.recovery ? `<p class="notice error">${esc(settings.recovery)}</p>` : ""}${libraryRootSettings(settings)}${settings.libraryId ? clientConnections(settings.clients) : ""}`, '<button data-dialog="close">Close</button>', { wide: true, context: { root: settings.root } });
   if (rootAction) {
-    const target = $(`[data-library-action="${rootAction}"]`, dialog);
-    const disclosure = target?.closest("details");
-    if (disclosure) disclosure.open = true;
-    focusElement(target);
+    focusElement($(`[data-library-action="${rootAction}"]`, dialog));
   } else if (profile) {
     const action = $(`[data-dialog="client-profile"][data-client="${profile.id}"]`, dialog);
     focusElement(action || $(`#clients-tab-${state.connectionsTab}`, dialog));
@@ -1077,7 +1043,7 @@ async function newSkill(copy = false) {
   const targetSelect = `${selectionFields()}<p class="field-help">${available.length ? `Automatic links for ${esc(available.join(", "))}` : "Connect a compatible client in Settings to create links automatically."}</p>`;
   openDialog(
     copy ? "Create a personal copy" : "Create skill",
-    `<form id="create-form"><label>Name<input name="name" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="64" placeholder="review-documentation" value="${copy ? esc(`${item.name.replace(/[^a-z0-9-]/gi, "-").toLowerCase()}-personal`) : ""}"><span class="field-help">Use lowercase letters, numbers, and hyphens. This becomes the folder name.</span></label>${targetSelect}${copy ? `<div class="notice">Files will be copied from <strong>${esc(item.name)}</strong>. The copy will have its own content and retain a reference to its source.</div>` : `<label>When to use it<textarea name="description" rows="3" required placeholder="Use when reviewing technical documentation for clarity and accuracy."></textarea></label><label>Instructions<textarea name="body" rows="7" required placeholder="1. Read the full document.&#10;2. Identify its audience and purpose.&#10;3. Suggest specific changes."></textarea></label><button type="button" data-dialog="template">Insert template</button><details class="section-label"><summary>Instructions preview</summary><article class="markdown" id="create-preview">Write instructions to preview their formatting.</article></details><div><h3 class="section-label">Before creating another</h3><p id="create-scan-status" class="field-help">${state.scan.status === "scanning" ? "Discovery is still running. Similar skill suggestions may be incomplete." : ""}</p><div id="create-candidates" class="candidate-list">Enter a name or description to find similar skills.</div></div>`}<div class="dialog-form-footer">${cancelButton}<button class="primary" type="submit">${copy ? "Create copy" : "Create skill"}</button></div></form>`,
+    `<form id="create-form">${copy ? "" : '<p class="field-help create-example-help"><strong>Examples only.</strong> Enter your own name, description, and instructions.</p>'}<label>Name<input name="name" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="64" placeholder="review-api-docs" value="${copy ? esc(`${item.name.replace(/[^a-z0-9-]/gi, "-").toLowerCase()}-personal`) : ""}"><span class="field-help">Use lowercase letters, numbers, and hyphens. This becomes the folder name.</span></label>${targetSelect}${copy ? `<div class="notice">Files will be copied from <strong>${esc(item.name)}</strong>. The copy will have its own content and retain a reference to its source.</div>` : `<label>When to use it<textarea name="description" rows="3" required placeholder="Use when reviewing changes to REST API documentation. Check that endpoints, request examples, and response codes match the implementation."></textarea></label><label>Instructions<textarea name="body" rows="7" required placeholder="1. Find the endpoints covered by the change.&#10;2. Compare the documented requests and responses with the implementation.&#10;3. List each difference with its file path and a suggested fix."></textarea></label><button type="button" data-dialog="template">Insert template</button><details class="section-label"><summary>Instructions preview</summary><article class="markdown" id="create-preview">Write instructions to preview their formatting.</article></details><div><h3 class="section-label">Before creating another</h3><p id="create-scan-status" class="field-help">${state.scan.status === "scanning" ? "Discovery is still running. Similar skill suggestions may be incomplete." : ""}</p><div id="create-candidates" class="candidate-list">Enter a name or description to find similar skills.</div></div>`}<div class="dialog-form-footer">${cancelButton}<button class="primary" type="submit">${copy ? "Create copy" : "Create skill"}</button></div></form>`,
     "",
     { action: copy ? "copy" : "create", context: item?.id },
   );
@@ -1155,7 +1121,7 @@ async function saveChanges() {
     state.loaded = result;
     state.draft = result.content;
     state.editing = false;
-    state.tab = "content";
+    state.fileView = "content";
     dialog.close();
     const id = state.selected,
       file = state.file;
@@ -1186,7 +1152,7 @@ async function loadHistory() {
   ).revisions;
   if (selected !== state.selected || file !== state.file) return;
   state.history = result;
-  state.tab = "history";
+  state.fileView = "history";
   renderDetail();
   focusElement($("#detail-view-title"));
 }
@@ -1343,24 +1309,18 @@ async function handleAction(button) {
       "",
       { action: "project" },
     );
-  } else if (action === "tab") {
-    state.tab = button.dataset.tab;
-    renderDetail();
-    focusElement(document.getElementById(`tab-${state.tab}`));
-    transitionRegion("#tab-panel");
   } else if (action === "similar") {
-    state.tab = "similar";
+    state.fileView = "similar";
     renderDetail();
     focusElement($("#detail-view-title"));
   } else if (action === "back-content") {
-    state.tab = "content";
+    state.fileView = "content";
     renderDetail();
-    focusElement($("#tab-content"));
-  } else if (action === "file") await selectFile(button.dataset.file);
-  else if (action === "edit") {
+    focusElement($("#file-content"));
+  } else if (action === "edit") {
     if (!state.loaded) return;
     state.editing = true;
-    state.tab = "content";
+    state.fileView = "content";
     renderDetail();
     $("#editor")?.focus();
   } else if (action === "cancel-edit") {
@@ -1484,7 +1444,6 @@ document.addEventListener("change", async (event) => {
     state[map[event.target.id]] = event.target.value;
     renderFilters();
     renderList();
-    if (state.tab === "map") renderTab();
     restoreFocus(savedFocus);
   }
   if (event.target.id === "instruction-scope")
@@ -1669,7 +1628,7 @@ dialog.addEventListener("click", async (event) => {
       if (!canLeave()) return;
       state.draft = dialogContext.content;
       state.editing = true;
-      state.tab = "content";
+      state.fileView = "content";
       dialog.close();
       renderDetail();
       notify("Version loaded. Review the changes before saving.");
