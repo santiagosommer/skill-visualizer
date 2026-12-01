@@ -893,7 +893,7 @@ function libraryRootSettings({ root, error }) {
     return `<button type="button"${primary ? ' class="primary" autofocus' : ""} data-dialog="library-root" data-library-action="${action}">${root && activeTitle ? activeTitle : title}</button>`;
   };
   if (!root) return `<section class="library-settings-section library-root-settings"><h3>Personal library</h3><p class="field-help">Keep your skill folders and client preferences together.</p><div class="library-root-actions">${button("create", true)}${button("open")}</div></section>`;
-  return `<section class="library-settings-section library-root-settings"><h3>Active library</h3><p class="source-path mono" id="library-active-path">${esc(root)}</p>${error ? `<p class="notice error">${esc(error)}</p>` : ""}<div class="library-root-actions">${button("open")}</div><details class="library-more-actions"><summary>More library actions</summary><div class="library-root-actions">${button("relocate")}${button("create")}</div></details></section>`;
+  return `<section class="library-settings-section library-root-settings"><h3>Active library</h3><p class="source-path mono" id="library-active-path">${esc(root)}</p>${error ? `<p class="notice error">${esc(error)}</p>` : ""}<div class="library-root-actions">${button("open")}</div><div class="library-root-actions library-secondary-actions" role="group" aria-label="Secondary library actions">${button("relocate")}${button("create")}</div></section>`;
 }
 
 function showLibraryRootForm(action, root) {
@@ -909,9 +909,9 @@ async function showLibrarySettings(returnTo, source) {
   const settings = await api("library-settings");
   if (source && (!dialog.open || !dialog.contains(source))) return;
   const profiles = settings.clients.map((client) => {
-    const evidence = Object.values(client.evidence).filter(({ surface }) => surface);
-    const status = client.connected ? client.automatic ? "Connected" : "Connected for review only" : "Available to connect";
-    return `<div class="connection-row"><div><strong>${esc(client.name)}</strong><p>${esc(status)} · ${client.detected ? "Client folder found" : "Client folder missing"}</p><p class="mono">${esc(client.path)}</p>${evidence.map((item) => `<p>${esc(item.surface.toUpperCase())} ${esc(item.version)} · ${item.status === "confirmed" ? "User-confirmed compatibility" : "Trial"} · ${esc(date(item.recordedAt))}</p>`).join("")}${client.error ? `<p class="connection-error-text">${esc(client.error)}</p>` : ""}</div><div class="connection-actions">${client.safe ? `<button data-dialog="client-profile" data-client="${client.id}">${client.connected ? "Review connection" : "Connect"}</button>` : ""}${client.connected ? `<button data-dialog="disconnect-client" data-client="${client.id}">Disconnect</button>` : ""}</div></div>`;
+    const status = client.connected ? client.automatic ? "Connected" : "Review and approve each new skill link." : "Available to connect";
+    const folderNotice = client.safe && !client.detected ? '<p>The client folder is missing.</p>' : "";
+    return `<div class="connection-row"><div><strong>${esc(client.name)}</strong><p>${esc(status)}</p>${folderNotice}<p class="mono">${esc(client.path)}</p>${client.error ? `<p class="connection-error-text">${esc(client.error)}</p>` : ""}</div><div class="connection-actions">${client.safe ? `<button data-dialog="client-profile" data-client="${client.id}" data-confirmed="${client.automatic}">${client.connected ? "Review connection" : "Connect"}</button>` : ""}${client.connected ? `<button data-dialog="disconnect-client" data-client="${client.id}">Disconnect</button>` : ""}</div></div>`;
   }).join("");
   openDialog("Settings", `${settings.recovery ? `<p class="notice error">${esc(settings.recovery)}</p>` : ""}${libraryRootSettings(settings)}${settings.libraryId ? `<section class="library-settings-section"><h3>Client connections</h3><p class="field-help">Links make skill folders available at the paths below. Runtime loading is unverified.</p>${profiles}<div><button data-dialog="reconcile-library">Review pending links</button></div></section>` : ""}`, '<button data-dialog="close">Close</button>', { wide: true, context: { root: settings.root } });
   if (returnTo) {
@@ -922,10 +922,22 @@ async function showLibrarySettings(returnTo, source) {
   }
 }
 
-async function showClientProfile(client) {
+async function showClientProfile(client, confirmed) {
   if (client === "claude") return showLibraryReview({ action: "connect", client });
-  const secondSurface = client === "codex" ? ["desktop", "Desktop"] : ["ide", "IDE"];
-  openDialog(`Connect ${clientLabels[client]}`, `<form class="library-form" id="client-connection-form"><label>Surface<select name="surface"><option value="cli">CLI</option><option value="${secondSurface[0]}">${secondSurface[1]}</option></select></label><label>Installed version<input name="version" placeholder="Version number" maxlength="80" autocomplete="off" required></label><label>Compatibility<select name="status"><option value="trial">Trial link · loading unverified</option><option value="confirmed">I confirmed this version uses this folder and follows directory links</option></select></label><p class="field-help">${client === "codex" ? "This connection uses the client-specific .codex/skills folder. The documented shared .agents discovery path is separate." : "Kiro CLI and IDE share the .kiro/skills link location. Record each surface separately."}</p><div class="dialog-form-footer"><button type="button" data-dialog="library-settings">Back</button><button class="primary" type="submit">Review connection</button></div></form>`, "", { action: "client-connection", context: client });
+  openDialog(`Connect ${clientLabels[client]}`, `<form class="library-form" id="client-connection-form">
+    <div>
+      <label for="client-compatibility">Have you confirmed that this client can load linked skills?</label>
+      <div id="client-compatibility-help" class="field-help">
+        <p>These options only control how the app creates links in the client folder. The links point to skills in the library.</p>
+        <p><strong>Yes.</strong> The app creates links automatically for new skills that use this client.</p>
+        <p><strong>No.</strong> The app leaves new links pending. Use <strong>Review pending links</strong> in Settings to approve each link.</p>
+        <p>Both options keep existing links.</p>
+        <p>To move a client skill to the library, open the skill. Then select <strong>Review adoption</strong>.</p>
+      </div>
+      <select id="client-compatibility" name="status" aria-describedby="client-compatibility-help"><option value="trial">No, review each link</option><option value="confirmed"${confirmed ? " selected" : ""}>Yes, enable automatic links</option></select>
+    </div>
+    <div class="dialog-form-footer"><button type="button" data-dialog="library-settings">Back</button><button class="primary" type="submit">Review connection</button></div>
+  </form>`, "", { action: "client-connection", context: client });
 }
 
 async function showSkillConnections() {
@@ -943,9 +955,16 @@ async function showLibraryReview(input, source) {
   const review = await api("library-review", input);
   if (source && (!dialog.open || !dialog.contains(source))) return;
   const titles = { create: "Create library", open: "Open library", relocate: "Relocate library", connect: "Connect client", disconnect: "Disconnect client", policy: "Change client selection", adopt: "Adopt personal skill", register: "Register library skill", reconcile: "Review pending links" };
-  const rows = review.rows.map((row) => `<div class="connection-row review-row"><div>${row.enabled ? `<label class="checkbox-label"><input type="checkbox" name="review-row" value="${esc(row.id)}" ${row.checked !== false ? "checked" : ""} ${row.required ? "required" : ""}>${esc(row.label)}${row.operation ? ` · ${linkAction[row.operation]}` : ""}</label>` : `<strong>${esc(row.label)}${row.status ? ` · ${esc(libraryStatus[row.status] || row.status)}` : ""}</strong>`}<p class="mono">${esc(row.path || "")}</p>${row.target && row.operation !== "remove" ? `<p class="mono">→ ${esc(row.target)}</p>` : ""}${row.message ? `<p>${esc(row.message)}</p>` : ""}</div></div>`).join("");
-  const findings = review.inventory.length ? `<details class="section-label"><summary>Existing client inventory (${review.inventory.length})</summary><ul class="locations">${review.inventory.map((item) => `<li>${esc(item.name)} · ${item.kind === "native" ? "Native skill" : "Existing link"}<br>${esc(item.path)}</li>`).join("")}</ul></details>` : input.action === "connect" ? '<p class="field-help">No existing client skill folders or links found.</p>' : "";
-  openDialog(titles[input.action], `<form id="library-apply-form" class="library-form">${findings}${rows || '<p class="field-help">There are no link changes to review.</p>'}<div class="dialog-form-footer">${cancelButton}${review.rows.some(({ enabled }) => enabled) ? '<button class="primary" type="submit">Apply reviewed changes</button>' : ""}</div></form>`, "", { action: "library-apply", context: { review, input }, wide: true });
+  const connection = input.action === "connect" ? review.rows.find(({ id, required, enabled }) => id === "client" && required && enabled) : null;
+  const changes = review.rows.filter((row) => row !== connection &&
+    (input.action !== "reconcile" || row.enabled || !["owned", "foreign-matching"].includes(row.status)));
+  const hasChoices = changes.some(({ enabled }) => enabled);
+  const folder = connection ? `<div><input type="hidden" name="review-row" value="${esc(connection.id)}"><strong>Client skill folder</strong><p class="mono">${esc(connection.path)}</p><p class="field-help">This is where the app creates skill links for this client.</p></div>` : "";
+  const rows = changes.map((row) => `<div class="connection-row review-row"><div>${row.enabled ? `<label class="checkbox-label"><input type="checkbox" name="review-row" value="${esc(row.id)}" ${row.checked !== false ? "checked" : ""} ${row.required ? "required" : ""}>${esc(row.label)}${row.operation ? ` · ${linkAction[row.operation]}` : ""}</label>` : `<strong>${esc(row.label)}${row.status ? ` · ${esc(libraryStatus[row.status] || row.status)}` : ""}</strong>`}<p class="mono">${esc(row.path || "")}</p>${row.target && row.operation !== "remove" ? `<p class="mono">→ ${esc(row.target)}</p>` : ""}${row.message ? `<p>${esc(row.message)}</p>` : ""}</div></div>`).join("");
+  const linkHelp = connection ? `<p class="field-help">${hasChoices ? "Select the skill link changes to apply now." : "There are no skill link changes to select."}</p>` : "";
+  const findings = review.inventory.length ? `<details class="section-label"><summary>Existing skills and links (${review.inventory.length})</summary><p class="field-help">This list shows what is already in the client folder.</p><ul class="locations">${review.inventory.map((item) => `<li>${esc(item.name)} · ${item.kind === "native" ? "Native skill" : "Existing link"}<br>${esc(item.path)}</li>`).join("")}</ul></details>` : "";
+  const applyLabel = connection ? hasChoices ? "Save connection and apply selected links" : "Save connection" : "Apply reviewed changes";
+  openDialog(titles[input.action], `<form id="library-apply-form" class="library-form">${folder}${linkHelp}${rows || (connection ? "" : '<p class="field-help">There are no link changes to review.</p>')}${findings}<div class="dialog-form-footer">${cancelButton}${connection || hasChoices ? `<button class="primary" type="submit">${applyLabel}</button>` : ""}</div></form>`, "", { action: "library-apply", context: { review, input }, wide: true });
 }
 
 async function newSkill(copy = false) {
@@ -1438,7 +1457,7 @@ dialog.addEventListener("submit", async (event) => {
       return;
     }
     if (dialogAction === "client-connection") {
-      await showLibraryReview({ action: "connect", client: dialogContext, evidence: payload });
+      await showLibraryReview({ action: "connect", client: dialogContext, evidence: { status: payload.status } });
       return;
     }
     if (dialogAction === "skill-connection") {
@@ -1522,7 +1541,7 @@ dialog.addEventListener("click", async (event) => {
     if (action === "library-settings") await showLibrarySettings();
     else if (action === "library-settings-back") await showLibrarySettings(dialogContext.action, button);
     else if (action === "library-root") showLibraryRootForm(button.dataset.libraryAction, dialogContext.root);
-    else if (action === "client-profile") await showClientProfile(button.dataset.client);
+    else if (action === "client-profile") await showClientProfile(button.dataset.client, button.dataset.confirmed === "true");
     else if (action === "disconnect-client")
       await showLibraryReview({ action: "disconnect", client: button.dataset.client });
     else if (action === "reconcile-library" || action === "reconcile-skill")

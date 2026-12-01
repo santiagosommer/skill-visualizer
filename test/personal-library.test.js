@@ -80,6 +80,22 @@ test('a configured library separates portable selection, native inventory, check
   assert.equal(JSON.stringify(manifest).includes(options.homeDir), false);
 });
 
+test('compatibility works without test details and the latest answer controls new links', async (t) => {
+  const { store, location } = await fixture(t);
+  const connect = (evidence) => reviewed(store, { action: 'connect', client: 'codex', evidence });
+  await connect(codex.evidence);
+  await connect({ status: 'trial', version: '2.0' });
+  const profile = (await store.librarySettings()).clients.find(({ id }) => id === 'codex');
+  assert.equal(profile.automatic, false);
+  assert.equal(profile.evidence.cli.version, '1.2.3');
+  assert.equal(profile.evidence.general.version, '2.0');
+  await store.createSkill(payload('manual-link'));
+  await missing(location('.codex/skills/manual-link'));
+  await connect({ status: 'confirmed' });
+  await store.createSkill(payload('automatic-link'));
+  assert.equal(await fs.readlink(location('.codex/skills/automatic-link')), location('dotfiles/work/agents/skills/automatic-link'));
+});
+
 test('opening a copied manifest on another device keeps stable IDs and never installs links', async (t) => {
   const { store, location, temporary } = await fixture(t);
   const created = await store.createSkill(payload('portable-review'));

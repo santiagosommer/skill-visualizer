@@ -45,7 +45,7 @@ Configured creation writes to the active library. Availability is `{mode: "all"}
 | Action | Additional input |
 | --- | --- |
 | `create`, `open`, `relocate` | `{path}`, absolute or beginning with `~/` |
-| `connect` | `{client, evidence?}`. Codex and Kiro require `{surface, version, status}`. Status is `trial` or `confirmed`. Codex surfaces are `cli` and `desktop`; Kiro surfaces are `cli` and `ide`. |
+| `connect` | `{client, evidence?}`. For Codex and Kiro, send `evidence: {status, surface?, version?}`. The latest answer (`trial` or `confirmed`) controls automatic links for the client. Codex surfaces are `cli` and `desktop`. Kiro surfaces are `cli` and `ide`. |
 | `disconnect` | `{client}` |
 | `adopt`, `register`, `policy` | `{id, selection?, migrateAliases?}`. `migrateAliases` enables required alias rows on adoption. |
 | `reconcile` | `{id?}`, where an omitted ID reviews all eligible links |

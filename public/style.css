@@ -2110,15 +2110,19 @@ dialog::backdrop {
   flex-wrap: wrap;
   gap: 8px;
 }
-.library-more-actions summary {
-  width: fit-content;
-  min-height: 40px;
-  align-content: center;
+.library-secondary-actions button {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.8125rem;
+  background: color-mix(in oklch, var(--palette-slate) 70%, var(--bg));
+  border-color: var(--palette-slate);
   color: var(--muted);
-  cursor: pointer;
-  font-size: 0.875rem;
 }
-.library-more-actions .library-root-actions { padding-top: 6px; }
+.library-secondary-actions button:hover:not(:disabled) {
+  background: var(--palette-slate);
+  border-color: var(--palette-slate);
+  color: var(--ink);
+}
 .library-root-form .dialog-form-footer { flex-wrap: wrap; }
 .library-form { min-width: 0; }
 .connection-row {
@@ -2159,7 +2163,6 @@ dialog::backdrop {
 @media (max-width: 620px) {
   .sidebar .sidebar-foot { display: block; flex: none; margin: 0; padding: 0; }
   .settings-button span { display: none; }
-  .library-more-actions summary { min-height: 44px; }
   .connection-row { flex-wrap: wrap; }
   .connection-actions { justify-content: start; }
 }

@@ -42,7 +42,7 @@ In **Settings**, choose **Connect** for each client you use. Review the native i
 | Claude Code | `~/.claude/skills/<name>` |
 | Kiro | `~/.kiro/skills/<name>` |
 
-This app uses client-specific paths and creates no new links in `~/.agents/skills`. Codex also documents a separate shared discovery path. Kiro CLI and IDE share one physical link location. For Codex and Kiro, specify the installed surface and version. A **Trial** allows individual reviewed links. Choose **Confirmed** after you verify compatibility for that surface and version. This enables automatic links for new skills. Claude Code documents directory-link support. The app verifies link availability on disk. Client loading remains unverified.
+This app uses client-specific paths and creates no new links in `~/.agents/skills`. Codex also documents a separate shared discovery path. Kiro CLI and IDE share one physical link location. For Codex and Kiro, answer the compatibility question. Choose **No** to review each link. Choose **Yes** after you verify that the client can load linked skills. This enables automatic links for new skills. Claude Code documents directory-link support. The app verifies link availability on disk. Client loading remains unverified.
 
 While a library is active, client-native and legacy shared skills are read-only in the app. Select **Review adoption** to preview moving an eligible skill folder and any client link changes. Apply the review to move it. Occupied paths appear as conflicts and stay in place.
 
