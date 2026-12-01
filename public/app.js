@@ -17,6 +17,7 @@ const icons = {
   filters: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--bg)"/><circle cx="15" cy="17" r="2" fill="var(--bg)"/>',
   chevron: '<path d="m7 10 5 5 5-5"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/>',
 };
 const icon = (name) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.file}</svg>`;
@@ -380,8 +381,8 @@ function render() {
       <aside class="sidebar" aria-label="Main navigation">
         <div class="brand"><span class="brand-icon" aria-hidden="true">▥</span><span>Skill Library</span></div>
         <nav class="desktop-navigation">${sections.map(nav).join("")}</nav>
-        <label class="mobile-sections">Sections<select id="section-select">${sections.map(([key, label]) => `<option value="${key}" ${state.section === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
-        <div class="sidebar-foot">Local files</div>
+        <label class="mobile-sections"><span class="sr-only">Sections</span><select id="section-select">${sections.map(([key, label]) => `<option value="${key}" ${state.section === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
+        <div class="sidebar-foot"><button class="ghost settings-button" data-action="library-settings" aria-label="Settings" title="Settings">${icon("settings")}<span>Settings</span></button></div>
       </aside>
       <main class="workspace ${state.selected ? "showing-detail" : ""}" id="main">
         <header class="topbar">
@@ -563,7 +564,7 @@ function renderList() {
   list.innerHTML = items
     .map(
       (item) =>
-        `<button class="skill-row ${state.selected === item.id ? "selected" : ""}" data-action="select" data-id="${esc(item.id)}" aria-pressed="${state.selected === item.id}"><span class="row-title">${esc(item.name)}${item.favorite ? '<span class="star" aria-label="Favorite">★</span>' : ""}</span><span class="row-description ${skillItem(item) ? "" : "mono"}">${esc(skillItem(item) ? item.description || shortPath(item.locations?.[0] || item.path) : shortPath(item.locations?.[0] || item.path))}</span><span class="row-meta"><span>${esc(itemSource(item) || scopeName(item.scope))}</span>${state.section === "plugins" ? `<span class="pill">${item.appProvided ? "App-provided" : "Custom & third-party"}</span>` : ""}${!item.writable ? '<span class="pill readonly">Read-only</span>' : ""}</span></button>`,
+        `<button class="skill-row ${state.selected === item.id ? "selected" : ""}" data-action="select" data-id="${esc(item.id)}" aria-pressed="${state.selected === item.id}"><span class="row-title">${esc(item.name)}${item.favorite ? '<span class="star" aria-label="Favorite">★</span>' : ""}</span><span class="row-description ${skillItem(item) ? "" : "mono"}">${esc(skillItem(item) ? item.description || shortPath(item.locations?.[0] || item.path) : shortPath(item.locations?.[0] || item.path))}</span><span class="row-meta"><span>${esc(itemSource(item) || scopeName(item.scope))}</span>${state.section === "plugins" ? `<span class="pill">${item.appProvided ? "App-provided" : "Custom & third-party"}</span>` : ""}${!item.writable ? `<span class="pill readonly">${item.library?.status === "pending" ? "Pending registration" : "Read-only"}</span>` : ""}</span></button>`,
     )
     .join("");
 }
@@ -605,6 +606,12 @@ function renderDetail() {
   }
   const item = state.detail.item;
   const isSkill = skillItem(item);
+  const registration = item.library?.status === "pending";
+  const adoption = item.library?.adoptable;
+  const primaryAction = item.writable ? ["edit", "Edit file"] :
+    registration ? ["skill-connections", "Review registration"] :
+    adoption ? ["skill-connections", "Review adoption"] :
+    isSkill ? ["copy", "Create personal copy"] : null;
   const auxiliary = ["history", "similar"].includes(state.tab);
   const tabs = [
     ["content", "Content"],
@@ -615,9 +622,9 @@ function renderDetail() {
   target.innerHTML = `<div class="detail-top">
     ${!state.editing ? `<button class="mobile-back ghost" data-action="back">${icon("back")}Back to list</button>` : ""}
     <div class="detail-title-row"><h2 id="detail-title" tabindex="-1">${esc(item.name)}</h2>${isSkill && !state.editing ? `<button class="icon-button ghost" data-action="favorite" aria-label="${item.favorite ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${!!item.favorite}" title="${item.favorite ? "Remove from favorites" : "Add to favorites"}">${item.favorite ? "★" : "☆"}</button>` : ""}${!state.editing ? `<button class="icon-button ghost close-file" data-action="back" aria-label="Close file" title="Close file">${icon("close")}</button>` : ""}</div>
-    <div class="detail-source">${esc(itemSource(item) || scopeName(item.scope))}${item.appProvided ? " · App-provided" : ""}${!item.writable ? " · Read-only" : ""}</div>
+    <div class="detail-source">${esc(itemSource(item) || scopeName(item.scope))}${item.appProvided ? " · App-provided" : ""}${registration ? " · Pending registration" : !item.writable ? " · Read-only" : ""}</div>
     ${isSkill && item.description && !state.editing ? `<p class="detail-description">${esc(item.description.length > 220 ? `${item.description.slice(0, 220)}…` : item.description)}</p>${item.description.length > 220 ? `<details class="description-disclosure"><summary>Full description</summary><p>${esc(item.description)}</p></details>` : ""}` : ""}
-    ${!state.editing ? `<div class="detail-actions">${item.writable ? '<button class="primary" data-action="edit">Edit file</button>' : isSkill ? '<button class="primary" data-action="copy">Create personal copy</button>' : ""}<details class="more-actions"><summary>More actions</summary><div class="more-action-items"><button data-action="history">View history</button>${isSkill ? '<button data-action="similar">Find similar skills</button>' : ""}${isSkill && item.writable ? '<button data-action="copy">Create personal copy</button>' : ""}${item.scope === "personal" && item.writable ? '<button class="danger" data-action="retire">Retire skill</button>' : ""}</div></details></div>` : ""}
+    ${!state.editing ? `<div class="detail-actions">${primaryAction ? `<button class="primary" data-action="${primaryAction[0]}">${primaryAction[1]}</button>` : ""}<details class="more-actions"><summary>More actions</summary><div class="more-action-items"><button data-action="history">View history</button>${isSkill ? '<button data-action="similar">Find similar skills</button>' : ""}${isSkill && (item.writable || adoption) ? '<button data-action="copy">Create personal copy</button>' : ""}${item.scope === "personal" && item.writable ? '<button class="danger" data-action="retire">Retire skill</button>' : ""}</div></details></div>` : ""}
     </div>
     ${!state.editing && !auxiliary ? `<div class="tabs" role="tablist" aria-label="File information">${tabs.map(([key, label]) => `<button id="tab-${key}" class="tab ${state.tab === key ? "active" : ""}" data-action="tab" data-tab="${key}" role="tab" tabindex="${state.tab === key ? "0" : "-1"}" aria-selected="${state.tab === key}" aria-controls="tab-panel">${label}</button>`).join("")}</div>` : ""}
     <div class="tab-panel" id="tab-panel" ${!state.editing && !auxiliary ? `role="tabpanel" aria-labelledby="tab-${state.tab}" tabindex="0"` : 'role="region" aria-labelledby="detail-title"'}></div>`;
@@ -627,6 +634,18 @@ function renderDetail() {
 
 function fileLocations(item) {
   return `<section class="file-locations">${!skillItem(item) ? `<dl class="instruction-properties"><div><dt>Scope</dt><dd>${esc(scopeName(item.scope))}</dd></div><div><dt>Client</dt><dd>${esc(item.client || "Depends on configuration")}</dd></div></dl>` : ""}<h3>Original file</h3><p class="source-path mono">${esc(shortPath(item.path))}</p><h3 class="section-label">Discovered locations</h3><ul class="locations">${(item.locations?.length ? item.locations : [item.path]).map((path) => `<li>${esc(shortPath(path))}</li>`).join("")}</ul>${(item.locations || []).length > 1 ? '<p class="field-help">These links share one original. An edit affects every link.</p>' : ""}${item.copiedFrom ? `<h3 class="section-label">Copy source</h3><p><strong>${esc(item.copiedFrom.name)}</strong> · ${esc(copiedSource(item.copiedFrom))}</p><p class="source-path mono">${esc(shortPath(item.copiedFrom.path))}</p><p class="field-help">Copied on ${esc(date(item.copiedFrom.copiedAt))}. This is an independent copy.</p>` : ""}</section>`;
+}
+
+function skillConnections(item) {
+  if (!item.library) return "";
+  const copy = {
+    native: ["Client or shared original", "Review adoption"],
+    pending: ["Pending library registration", "Review registration"],
+    registered: ["Personal library", "Manage connections"],
+  };
+  const [label, action] = copy[item.library.status] || [];
+  if (!label) return "";
+  return `<section class="file-locations"><h3>Connections</h3><p class="field-help">${label}</p>${item.library.status !== "native" || item.library.adoptable ? `<div><button data-action="skill-connections">${action}</button></div>` : ""}</section>`;
 }
 
 function renderTab() {
@@ -647,7 +666,7 @@ function renderTab() {
   } else if (state.tab === "files") {
     target.innerHTML = `<p class="field-help files-help">Scripts are shown as text, never executed.</p><div class="file-list">${state.detail.files.map((file) => `<button class="file-button ${state.file === file.path ? "current" : ""}" data-action="file" data-file="${esc(file.path)}"><span>${esc(file.path)}</span><small>${file.size < 1024 ? `${file.size} B` : `${(file.size / 1024).toFixed(1)} KB`}</small></button>`).join("")}</div>`;
   } else if (state.tab === "details") {
-    target.innerHTML = `${skillItem(item) ? `<form id="metadata-form" class="detail-form"><label>Category<input name="category" list="categories" value="${esc(item.category || "")}" placeholder="For example, Development"></label><datalist id="categories">${[...new Set(state.data.skills.map((skill) => skill.category).filter(Boolean))].map((category) => `<option value="${esc(category)}">`).join("")}</datalist><label>Tags<input name="tags" value="${esc((item.tags || []).join(", "))}" placeholder="review, code, documentation"><span class="field-help">Separate tags with commas.</span></label><label class="checkbox-label"><input type="checkbox" name="favorite" ${item.favorite ? "checked" : ""}>Keep in favorites</label><p class="field-help">Organization stays in your library; skill files stay unchanged.</p><div><button class="primary" type="submit">Save organization</button></div></form>` : ""}${fileLocations(item)}`;
+    target.innerHTML = `${skillConnections(item)}${skillItem(item) ? `<form id="metadata-form" class="detail-form"><label>Category<input name="category" list="categories" value="${esc(item.category || "")}" placeholder="For example, Development"></label><datalist id="categories">${[...new Set(state.data.skills.map((skill) => skill.category).filter(Boolean))].map((category) => `<option value="${esc(category)}">`).join("")}</datalist><label>Tags<input name="tags" value="${esc((item.tags || []).join(", "))}" placeholder="review, code, documentation"><span class="field-help">Separate tags with commas.</span></label><label class="checkbox-label"><input type="checkbox" name="favorite" ${item.favorite ? "checked" : ""}>Keep in favorites</label><p class="field-help">Organization is stored in this app.</p><div><button class="primary" type="submit">Save organization</button></div></form>` : ""}${fileLocations(item)}`;
   } else if (state.tab === "similar") {
     target.innerHTML = `<div class="auxiliary-heading"><button class="ghost" data-action="back-content">${icon("back")}Back to content</button><h3 id="detail-view-title" tabindex="-1">Similar skills</h3></div><p class="field-help files-help">Local text matches for your review. Files are never merged automatically.</p>${state.detail.similarities?.length ? state.detail.similarities.map((similar) => `<div class="similarity"><button class="ghost" data-action="select-any" data-id="${esc(similar.id)}">${esc(similar.name)}</button><p>${esc(similar.reason)}</p></div>`).join("") : '<div class="empty"><h3>No close matches found</h3><p>Text matching may miss skills with the same purpose.</p></div>'}`;
   } else if (state.tab === "history") {
@@ -815,19 +834,127 @@ function openDialog(
 ) {
   if (!dialog.open) dialogInvoker = actionInvoker || rememberFocus();
   dialog.classList.toggle("wide", wide);
-  dialog.innerHTML = `<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2><button class="icon-button ghost" data-dialog="close" aria-label="Close dialog">${icon("close")}</button></div><div class="dialog-body">${body}<div id="dialog-error" class="notice error" hidden role="alert"></div></div>${footer ? `<div class="dialog-footer">${footer}</div>` : ""}`;
+  dialog.innerHTML = `<div class="dialog-header"><h2 id="dialog-title" tabindex="-1">${esc(title)}</h2><button class="icon-button ghost" data-dialog="close" aria-label="Close dialog">${icon("close")}</button></div><div class="dialog-body">${body}<div id="dialog-error" class="notice error" hidden role="alert"></div></div>${footer ? `<div class="dialog-footer">${footer}</div>` : ""}`;
   dialogAction = action;
   dialogContext = context;
   if (!dialog.open) dialog.showModal();
+  else focusElement($("#dialog-title", dialog));
 }
 
 const cancelButton =
   '<button type="button" data-dialog="close">Cancel</button>';
-const targetSelect = `<label>Available to<select name="target"><option value="shared">Codex and Claude · shared original</option><option value="codex">Codex only</option><option value="claude">Claude only</option></select></label>`;
+const clientLabels = { codex: "Codex", claude: "Claude Code", kiro: "Kiro" };
+const libraryStatus = {
+  registered: "Registered",
+  pending: "Pending review",
+  missing: "Missing",
+  owned: "Managed link",
+  "owned-stale": "Link needs updating",
+  "foreign-matching": "Existing link",
+  "legacy-alias": "Existing alias",
+  "native-move": "Native original",
+  conflict: "Conflict",
+  unsafe: "Path unavailable",
+};
+const linkAction = { create: "Create link", remove: "Remove link", retarget: "Replace link" };
+const libraryRootActions = {
+  create: {
+    title: "Create library",
+    activeTitle: "Create another library",
+    help: "Choose the folder where the app will store skill folders and the library manifest.",
+    review: "Review new library",
+  },
+  open: {
+    title: "Open existing library",
+    activeTitle: "Open another library",
+    help: "Choose the folder that contains the existing .skill-library.json manifest and skills folder.",
+    review: "Review existing library",
+  },
+  relocate: {
+    title: "Relocate library",
+    help: "Choose a destination on the same volume. The review will show which skills and links will move.",
+    review: "Review relocation",
+  },
+};
 
-function newSkill(copy = false) {
+function selectionFields(value = { mode: "all" }) {
+  return `<label>Availability<select name="selection-mode"><option value="all" ${value.mode === "all" ? "selected" : ""}>All connected clients</option><option value="explicit" ${value.mode === "explicit" ? "selected" : ""}>Specific clients</option></select></label><fieldset class="client-options" data-client-options ${value.mode === "all" ? "hidden" : ""}><legend>Clients</legend>${Object.entries(clientLabels).map(([id, label]) => `<label class="checkbox-label"><input type="checkbox" name="selection-client" value="${id}" ${value.clients?.includes(id) ? "checked" : ""}>${label}</label>`).join("")}<small>Leave all unchecked to keep this skill in the library only.</small></fieldset>`;
+}
+
+function selectedClients(data) {
+  return data.get("selection-mode") === "explicit"
+    ? { mode: "explicit", clients: data.getAll("selection-client") }
+    : { mode: "all" };
+}
+
+function libraryRootSettings({ root, error }) {
+  const button = (action, primary) => {
+    const { title, activeTitle } = libraryRootActions[action];
+    return `<button type="button"${primary ? ' class="primary" autofocus' : ""} data-dialog="library-root" data-library-action="${action}">${root && activeTitle ? activeTitle : title}</button>`;
+  };
+  if (!root) return `<section class="library-settings-section library-root-settings"><h3>Personal library</h3><p class="field-help">Keep your skill folders and client preferences together.</p><div class="library-root-actions">${button("create", true)}${button("open")}</div></section>`;
+  return `<section class="library-settings-section library-root-settings"><h3>Active library</h3><p class="source-path mono" id="library-active-path">${esc(root)}</p>${error ? `<p class="notice error">${esc(error)}</p>` : ""}<div class="library-root-actions">${button("open")}</div><details class="library-more-actions"><summary>More library actions</summary><div class="library-root-actions">${button("relocate")}${button("create")}</div></details></section>`;
+}
+
+function showLibraryRootForm(action, root) {
+  const { title, activeTitle, help, review } = libraryRootActions[action];
+  const label = action === "relocate" ? "Destination folder" : "Library folder path";
+  openDialog(root && activeTitle ? activeTitle : title,
+    `<form class="library-form library-root-form" id="library-root-form"><p class="field-help">${help}</p><label>${label}<input name="path" placeholder="Enter a folder path" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="library-path-help" required></label><p class="field-help" id="library-path-help">Use an absolute path or start with <code>~/</code>.<br>Example path: <code>~/dotfiles/work/agents</code></p><div class="dialog-form-footer"><button type="button" data-dialog="library-settings-back">Back to Settings</button><button class="primary" type="submit">${review}</button></div></form>`,
+    "", { action: "library-root-location", context: { action } });
+  focusElement($("#library-root-form input", dialog));
+}
+
+async function showLibrarySettings(returnTo, source) {
+  const settings = await api("library-settings");
+  if (source && (!dialog.open || !dialog.contains(source))) return;
+  const profiles = settings.clients.map((client) => {
+    const evidence = Object.values(client.evidence).filter(({ surface }) => surface);
+    const status = client.connected ? client.automatic ? "Connected" : "Connected for review only" : "Available to connect";
+    return `<div class="connection-row"><div><strong>${esc(client.name)}</strong><p>${esc(status)} · ${client.detected ? "Client folder found" : "Client folder missing"}</p><p class="mono">${esc(client.path)}</p>${evidence.map((item) => `<p>${esc(item.surface.toUpperCase())} ${esc(item.version)} · ${item.status === "confirmed" ? "User-confirmed compatibility" : "Trial"} · ${esc(date(item.recordedAt))}</p>`).join("")}${client.error ? `<p class="connection-error-text">${esc(client.error)}</p>` : ""}</div><div class="connection-actions">${client.safe ? `<button data-dialog="client-profile" data-client="${client.id}">${client.connected ? "Review connection" : "Connect"}</button>` : ""}${client.connected ? `<button data-dialog="disconnect-client" data-client="${client.id}">Disconnect</button>` : ""}</div></div>`;
+  }).join("");
+  openDialog("Settings", `${settings.recovery ? `<p class="notice error">${esc(settings.recovery)}</p>` : ""}${libraryRootSettings(settings)}${settings.libraryId ? `<section class="library-settings-section"><h3>Client connections</h3><p class="field-help">Links make skill folders available at the paths below. Runtime loading is unverified.</p>${profiles}<div><button data-dialog="reconcile-library">Review pending links</button></div></section>` : ""}`, '<button data-dialog="close">Close</button>', { wide: true, context: { root: settings.root } });
+  if (returnTo) {
+    const target = $(`[data-library-action="${returnTo}"]`, dialog);
+    const disclosure = target?.closest("details");
+    if (disclosure) disclosure.open = true;
+    focusElement(target);
+  }
+}
+
+async function showClientProfile(client) {
+  if (client === "claude") return showLibraryReview({ action: "connect", client });
+  const secondSurface = client === "codex" ? ["desktop", "Desktop"] : ["ide", "IDE"];
+  openDialog(`Connect ${clientLabels[client]}`, `<form class="library-form" id="client-connection-form"><label>Surface<select name="surface"><option value="cli">CLI</option><option value="${secondSurface[0]}">${secondSurface[1]}</option></select></label><label>Installed version<input name="version" placeholder="Version number" maxlength="80" autocomplete="off" required></label><label>Compatibility<select name="status"><option value="trial">Trial link · loading unverified</option><option value="confirmed">I confirmed this version uses this folder and follows directory links</option></select></label><p class="field-help">${client === "codex" ? "This connection uses the client-specific .codex/skills folder. The documented shared .agents discovery path is separate." : "Kiro CLI and IDE share the .kiro/skills link location. Record each surface separately."}</p><div class="dialog-form-footer"><button type="button" data-dialog="library-settings">Back</button><button class="primary" type="submit">Review connection</button></div></form>`, "", { action: "client-connection", context: client });
+}
+
+async function showSkillConnections() {
+  const { item } = state.detail;
+  const settings = await api("library-settings");
+  const skill = settings.skills.find(({ id }) => id === item.id);
+  const action = { native: "adopt", pending: "register", registered: "policy" }[item.library.status];
+  if (!action) return;
+  const links = skill?.links.map((link) => `<div class="connection-row"><div><strong>${clientLabels[link.client]}</strong><p>${esc(link.status === "missing" ? link.desired ? "Pending link" : "No app link" : libraryStatus[link.status])}</p><p class="mono">${esc(link.path)}</p>${link.target ? `<p class="mono">→ ${esc(link.target)}</p>` : ""}</div></div>`).join("") || "";
+  const migration = action === "adopt" ? `<p>Review moving this whole skill folder to the active library.</p><p class="source-path mono">${esc(item.path)}</p><label class="checkbox-label"><input type="checkbox" name="migrate-aliases">Review existing client aliases</label>` : "";
+  openDialog(`${item.name} connections`, `<form class="library-form" id="skill-connection-form">${migration}${selectionFields(skill?.selection || undefined)}${links ? `<div><h3>Link locations</h3><p class="field-help">Runtime loading is unverified.</p>${links}</div>` : ""}<div class="dialog-form-footer">${cancelButton}${action === "policy" ? '<button type="button" data-dialog="reconcile-skill">Review pending links</button>' : ""}<button class="primary" type="submit">${action === "adopt" ? "Review adoption" : action === "register" ? "Review registration" : "Review selection"}</button></div></form>`, "", { action: "skill-connection", context: { action, id: item.id }, wide: true });
+}
+
+async function showLibraryReview(input, source) {
+  const review = await api("library-review", input);
+  if (source && (!dialog.open || !dialog.contains(source))) return;
+  const titles = { create: "Create library", open: "Open library", relocate: "Relocate library", connect: "Connect client", disconnect: "Disconnect client", policy: "Change client selection", adopt: "Adopt personal skill", register: "Register library skill", reconcile: "Review pending links" };
+  const rows = review.rows.map((row) => `<div class="connection-row review-row"><div>${row.enabled ? `<label class="checkbox-label"><input type="checkbox" name="review-row" value="${esc(row.id)}" ${row.checked !== false ? "checked" : ""} ${row.required ? "required" : ""}>${esc(row.label)}${row.operation ? ` · ${linkAction[row.operation]}` : ""}</label>` : `<strong>${esc(row.label)}${row.status ? ` · ${esc(libraryStatus[row.status] || row.status)}` : ""}</strong>`}<p class="mono">${esc(row.path || "")}</p>${row.target && row.operation !== "remove" ? `<p class="mono">→ ${esc(row.target)}</p>` : ""}${row.message ? `<p>${esc(row.message)}</p>` : ""}</div></div>`).join("");
+  const findings = review.inventory.length ? `<details class="section-label"><summary>Existing client inventory (${review.inventory.length})</summary><ul class="locations">${review.inventory.map((item) => `<li>${esc(item.name)} · ${item.kind === "native" ? "Native skill" : "Existing link"}<br>${esc(item.path)}</li>`).join("")}</ul></details>` : input.action === "connect" ? '<p class="field-help">No existing client skill folders or links found.</p>' : "";
+  openDialog(titles[input.action], `<form id="library-apply-form" class="library-form">${findings}${rows || '<p class="field-help">There are no link changes to review.</p>'}<div class="dialog-form-footer">${cancelButton}${review.rows.some(({ enabled }) => enabled) ? '<button class="primary" type="submit">Apply reviewed changes</button>' : ""}</div></form>`, "", { action: "library-apply", context: { review, input }, wide: true });
+}
+
+async function newSkill(copy = false) {
   if (!canLeave()) return;
   const item = copy ? state.detail.item : null;
+  const settings = await api("library-settings");
+  if (!settings.libraryId) return showLibrarySettings();
+  const available = settings.clients.filter(({ automatic, safe }) => automatic && safe).map(({ name }) => name);
+  const targetSelect = `${selectionFields()}<p class="field-help">${available.length ? `Automatic links for ${esc(available.join(", "))}` : "Connect a compatible client in Settings to create links automatically."}</p>`;
   openDialog(
     copy ? "Create a personal copy" : "Create skill",
     `<form id="create-form"><label>Name<input name="name" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="64" placeholder="review-documentation" value="${copy ? esc(`${item.name.replace(/[^a-z0-9-]/gi, "-").toLowerCase()}-personal`) : ""}"><span class="field-help">Use lowercase letters, numbers, and hyphens. This becomes the folder name.</span></label>${targetSelect}${copy ? `<div class="notice">Files will be copied from <strong>${esc(item.name)}</strong>. The copy will have its own content and retain a reference to its source.</div>` : `<label>When to use it<textarea name="description" rows="3" required placeholder="Use when reviewing technical documentation for clarity and accuracy."></textarea></label><label>Instructions<textarea name="body" rows="7" required placeholder="1. Read the full document.&#10;2. Identify its audience and purpose.&#10;3. Suggest specific changes."></textarea></label><button type="button" data-dialog="template">Insert template</button><details class="section-label"><summary>Instructions preview</summary><article class="markdown" id="create-preview">Write instructions to preview their formatting.</article></details><div><h3 class="section-label">Before creating another</h3><p id="create-scan-status" class="field-help">${state.scan.status === "scanning" ? "Discovery is still running. Similar skill suggestions may be incomplete." : ""}</p><div id="create-candidates" class="candidate-list">Enter a name or description to find similar skills.</div></div>`}<div class="dialog-form-footer">${cancelButton}<button class="primary" type="submit">${copy ? "Create copy" : "Create skill"}</button></div></form>`,
@@ -969,6 +1096,12 @@ function retire() {
 
 async function handleAction(button) {
   const action = button.dataset.action;
+  if (action === "library-settings" || action === "skill-connections") {
+    if (!canLeave()) return;
+    if (action === "library-settings") await showLibrarySettings();
+    else await showSkillConnections();
+    return;
+  }
   if (action === "open-project" || action === "project-picker") {
     if (!canLeave()) return;
     const previousProject = state.projectId;
@@ -980,6 +1113,7 @@ async function handleAction(button) {
     });
     state.expanded.clear();
     state.collapsed.clear();
+    if (action === "open-project") state.expanded.add(`project:${state.projectId}`);
     render();
     if (action === "project-picker")
       focusElement([...document.querySelectorAll('[data-action="open-project"]')].find((item) => item.dataset.id === previousProject));
@@ -1083,8 +1217,8 @@ async function handleAction(button) {
     renderList();
     if (action === "local-filter") restoreFocus(savedFocus);
     else focusElement($("#search"));
-  } else if (action === "new-skill") newSkill();
-  else if (action === "copy") newSkill(true);
+  } else if (action === "new-skill") await newSkill();
+  else if (action === "copy") await newSkill(true);
   else if (action === "new-instruction") newInstruction();
   else if (action === "add-project") {
     if (!canLeave()) return;
@@ -1292,14 +1426,43 @@ dialog.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.target,
     button = $('[type="submit"]', form);
-  if (button.disabled) return;
+  if (!button || button.disabled) return;
   button.disabled = true;
-  const payload = Object.fromEntries(new FormData(form));
+  const data = new FormData(form);
+  const payload = Object.fromEntries(data);
+  const reviewingLocation = dialogAction === "library-root-location";
   try {
     let result;
-    if (dialogAction === "create") result = await api("create-skill", payload);
+    if (reviewingLocation) {
+      await showLibraryReview({ action: dialogContext.action, path: payload.path }, form);
+      return;
+    }
+    if (dialogAction === "client-connection") {
+      await showLibraryReview({ action: "connect", client: dialogContext, evidence: payload });
+      return;
+    }
+    if (dialogAction === "skill-connection") {
+      await showLibraryReview({
+        ...dialogContext, selection: selectedClients(data), migrateAliases: data.has("migrate-aliases"),
+      });
+      return;
+    }
+    if (dialogAction === "library-apply") {
+      const { review, input } = dialogContext;
+      result = await api("library-apply", { token: review.token, rows: data.getAll("review-row") });
+      dialog.close();
+      if (["open", "create", "relocate"].includes(input.action)) resetDetail();
+      await refresh({ preserve: !["open", "create", "relocate"].includes(input.action) });
+      if (input.id && state.selected) await selectItem(input.id);
+      notify(result.pending.length ? "Changes applied. Some link paths changed and remain pending." : "Reviewed changes applied.");
+      if (!input.id) await showLibrarySettings();
+      return;
+    }
+    delete payload["selection-mode"];
+    delete payload["selection-client"];
+    if (dialogAction === "create") result = await api("create-skill", { ...payload, selection: selectedClients(data) });
     else if (dialogAction === "copy")
-      result = await api("copy-skill", { ...payload, id: dialogContext });
+      result = await api("copy-skill", { ...payload, id: dialogContext, selection: selectedClients(data) });
     else if (dialogAction === "project")
       result = await api("projects", payload);
     else if (dialogAction === "instruction")
@@ -1311,6 +1474,9 @@ dialog.addEventListener("submit", async (event) => {
       resetDetail();
       state.section = "projects";
       state.projectId = result.id;
+      state.expanded.add(`project:${result.id}`);
+      state.collapsed.delete(`project:${result.id}`);
+      state.collapseAll = false;
       render();
       await beginDiscovery(true);
       notify("Project added. Discovering its files in the background.");
@@ -1334,6 +1500,7 @@ dialog.addEventListener("submit", async (event) => {
       );
     }
   } catch (error) {
+    if (reviewingLocation && (!dialog.open || !dialog.contains(form))) return;
     const target = $("#dialog-error");
     target.textContent = error.message;
     target.hidden = false;
@@ -1352,7 +1519,15 @@ dialog.addEventListener("click", async (event) => {
   }
   button.disabled = true;
   try {
-    if (action === "template") {
+    if (action === "library-settings") await showLibrarySettings();
+    else if (action === "library-settings-back") await showLibrarySettings(dialogContext.action, button);
+    else if (action === "library-root") showLibraryRootForm(button.dataset.libraryAction, dialogContext.root);
+    else if (action === "client-profile") await showClientProfile(button.dataset.client);
+    else if (action === "disconnect-client")
+      await showLibraryReview({ action: "disconnect", client: button.dataset.client });
+    else if (action === "reconcile-library" || action === "reconcile-skill")
+      await showLibraryReview({ action: "reconcile", ...(action === "reconcile-skill" ? { id: state.selected } : {}) });
+    else if (action === "template") {
       const field = $("#create-form").elements.body;
       if (
         !field.value.trim() ||
@@ -1393,12 +1568,18 @@ dialog.addEventListener("click", async (event) => {
       notify("Skill restored.");
     }
   } catch (error) {
+    if (action === "library-settings-back" && (!dialog.open || !dialog.contains(button))) return;
     const target = $("#dialog-error");
     target.textContent = error.message;
     target.hidden = false;
   } finally {
     button.disabled = false;
   }
+});
+
+dialog.addEventListener("change", (event) => {
+  if (event.target.name === "selection-mode")
+    $("[data-client-options]", event.target.form).hidden = event.target.value !== "explicit";
 });
 
 document.addEventListener("keydown", (event) => {

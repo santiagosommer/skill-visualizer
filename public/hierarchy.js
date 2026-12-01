@@ -55,9 +55,13 @@ export function buildHierarchy(
       }
       if (section === 'personal') {
         const marker = location.match(
-          /\/(\.(?:agents|codex|claude)\/skills)\//
+          /\/(\.(?:agents|codex|claude|kiro)\/skills)\//
         );
-        if (marker) {
+        if (occurrence.root) {
+          base = occurrence.root;
+          rootKey = `personal:${base}`;
+          rootLabel = base;
+        } else if (marker) {
           base = location.slice(0, marker.index + marker[0].length - 1);
           rootKey = `personal:${base}`;
           rootLabel = `~/${marker[1]}`;
@@ -155,7 +159,7 @@ export function renderHierarchy(
       expanded.has(node.key) ||
       (expandAll && !collapsed.has(node.key)) ||
       (filtered && !collapseAll && !collapsed.has(node.key));
-    return `<li><details class="hierarchy-folder" data-folder="${esc(node.key)}" ${pluginId ? `data-plugin-id="${esc(pluginId)}"` : ''} ${open ? 'open' : ''}><summary id="folder-${encodeURIComponent(node.key)}" title="${esc(node.label)}">${esc(node.label)}${node.pluginItem ? `<span class="hierarchy-origin">${node.pluginItem.appProvided ? "App-provided" : "Custom & third-party"}</span>` : ''}</summary>${node.pending ? '<p class="field-help">Loading plugin files…</p>' : ''}${node.error ? `<p class="notice error">${esc(node.error)} <button data-action="load-plugin" data-id="${esc(pluginId)}" data-root="${esc(node.key)}">Retry</button></p>` : ''}<ul>${node.children.map(render).join('')}${node.leaves.map((leaf) => `<li><button class="skill-row hierarchy-leaf ${!leaf.pluginFile && selected === leaf.item.id ? 'selected' : ''}" data-action="${leaf.pluginFile ? 'plugin-file' : 'select'}" data-id="${esc(leaf.item.id)}" ${leaf.pluginFile ? `data-file="${esc(leaf.file)}"` : ''} data-tree-key="${esc(leaf.key)}" aria-pressed="${!leaf.pluginFile && selected === leaf.item.id}" title="${esc(leaf.path)}"><span class="row-title">${esc(leaf.label)}</span><span class="row-meta">${esc(leaf.pluginFile ? 'Read-only' : leaf.item.kind === 'skill' ? leaf.item.name : 'Instructions')}${!leaf.pluginFile && !leaf.item.writable ? ' · Read-only' : ''}${!leaf.pluginFile && (leaf.item.locations || []).length > 1 ? ' · Linked original' : ''}</span></button></li>`).join('')}</ul></details></li>`;
+    return `<li><details class="hierarchy-folder" data-folder="${esc(node.key)}" ${pluginId ? `data-plugin-id="${esc(pluginId)}"` : ''} ${open ? 'open' : ''}><summary id="folder-${encodeURIComponent(node.key)}" title="${esc(node.label)}">${esc(node.label)}${node.pluginItem ? `<span class="hierarchy-origin">${node.pluginItem.appProvided ? "App-provided" : "Custom & third-party"}</span>` : ''}</summary>${node.pending ? '<p class="field-help">Loading plugin files…</p>' : ''}${node.error ? `<p class="notice error">${esc(node.error)} <button data-action="load-plugin" data-id="${esc(pluginId)}" data-root="${esc(node.key)}">Retry</button></p>` : ''}<ul>${node.children.map(render).join('')}${node.leaves.map((leaf) => `<li><button class="skill-row hierarchy-leaf ${!leaf.pluginFile && selected === leaf.item.id ? 'selected' : ''}" data-action="${leaf.pluginFile ? 'plugin-file' : 'select'}" data-id="${esc(leaf.item.id)}" ${leaf.pluginFile ? `data-file="${esc(leaf.file)}"` : ''} data-tree-key="${esc(leaf.key)}" aria-pressed="${!leaf.pluginFile && selected === leaf.item.id}" title="${esc(leaf.path)}"><span class="row-title">${esc(leaf.label)}</span><span class="row-meta">${esc(leaf.pluginFile ? 'Read-only' : leaf.item.kind === 'skill' ? leaf.item.name : 'Instructions')}${!leaf.pluginFile && !leaf.item.writable ? leaf.item.library?.status === 'pending' ? ' · Pending registration' : ' · Read-only' : ''}${!leaf.pluginFile && (leaf.item.locations || []).length > 1 ? ' · Linked original' : ''}</span></button></li>`).join('')}</ul></details></li>`;
   };
   return `<ul class="hierarchy" aria-label="File hierarchy">${nodes.map(render).join('')}</ul>`;
 }

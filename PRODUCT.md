@@ -2,11 +2,13 @@
 
 ## Users
 
-A developer managing personal skills across Codex and Claude on one Mac.
+A developer managing personal skills for Codex, Claude Code, and Kiro on one or more Macs.
 
 ## Product Purpose
 
 Find existing skills before creating another. Maintain skills and scoped instructions in their original files. Keep project work separate from the personal library.
+
+Use one active personal library for reusable skill folders. Keep the folders and their client preferences portable. Review adoption, relocation, and client links before changing existing files. Inventory client-native skills where they already live. Make filesystem availability and client loading distinct in the interface.
 
 ## Design Principles
 
@@ -28,4 +30,4 @@ Show navigation before full discovery completes. Keep results usable during back
 
 Keep Tree/List controls together. Give tree expansion actions less visual weight. Keep personal views or project context on a separate row. Filters opens an inline panel without moving its trigger. Use brief transitions for section, file and tab changes. Do not animate background catalog updates. Respect reduced motion and preserve keyboard focus when controls are rebuilt.
 
-Projects opens with a quiet project chooser showing names and source paths. File search, filters, Tree/List and expansion controls appear only after choosing a project. Keep a clear return to the chooser and preserve draft safeguards.
+Projects opens with a quiet project chooser showing names and source paths. File search, filters, Tree/List and expansion controls appear only after choosing a project. Open its root on entry and keep nested folders collapsed. Keep a clear return to the chooser and preserve draft safeguards.

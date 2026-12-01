@@ -2085,3 +2085,85 @@ dialog::backdrop {
   .project-heading h1 { margin: 8px 0; }
   .project-choice { padding: 20px 4px; gap: 12px; }
 }
+
+.settings-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.settings-button svg { width: 18px; height: 18px; }
+.library-settings-section {
+  display: grid;
+  gap: 12px;
+}
+.library-settings-section + .library-settings-section {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.library-root-settings p,
+.dialog-body .library-root-form p { margin-bottom: 0; }
+.library-root-settings .source-path { overflow-wrap: anywhere; }
+.library-root-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.library-more-actions summary {
+  width: fit-content;
+  min-height: 40px;
+  align-content: center;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+.library-more-actions .library-root-actions { padding-top: 6px; }
+.library-root-form .dialog-form-footer { flex-wrap: wrap; }
+.library-form { min-width: 0; }
+.connection-row {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.connection-row > div:first-child { min-width: 0; }
+.connection-row p {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.connection-row p.connection-error-text { color: var(--danger); }
+.connection-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 6px;
+}
+.client-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  margin: 0;
+  padding: 8px 12px;
+}
+.client-options[hidden] { display: none; }
+.client-options legend { font-size: 0.875rem; font-weight: 550; }
+.client-options small { grid-column: 1 / -1; color: var(--muted); }
+.file-locations > div:last-child { margin-top: 8px; }
+@media (max-width: 620px) {
+  .sidebar .sidebar-foot { display: block; flex: none; margin: 0; padding: 0; }
+  .settings-button span { display: none; }
+  .library-more-actions summary { min-height: 44px; }
+  .connection-row { flex-wrap: wrap; }
+  .connection-actions { justify-content: start; }
+}
+@media (max-width: 620px) {
+  .sidebar .brand { white-space: nowrap; }
+  .sidebar .mobile-sections select { width: 138px; max-width: 39vw; }
+}

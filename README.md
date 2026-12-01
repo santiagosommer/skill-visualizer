@@ -2,31 +2,74 @@
 
 A local library for personal skills and agent instructions. The interface is in English and uses a dark theme by default. It reads source files from your computer and saves edits to their original locations.
 
-## Start
+## Setup
 
-Use Node.js 22 or later. No dependency installation is required.
+### Get the app
+
+You need Git, Node.js 22 or later with npm, and access to the private `santiagosommer/skill-visualizer` repository on GitHub. Check your tools with `git --version`, `node --version`, and `npm --version`. The workflows have been verified on macOS. Windows and Linux symlink behavior is unverified.
+
+Clone with GitHub SSH access.
 
 ```sh
-cd ~/skill-visualizer
+git clone git@github.com:santiagosommer/skill-visualizer.git
+cd skill-visualizer
 npm start
 ```
 
-Open http://127.0.0.1:4317. To use another port:
+You can also clone with `git clone https://github.com/santiagosommer/skill-visualizer.git` using an authorized GitHub account.
+
+The app has no npm dependencies. You can skip `npm install`.
+
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317) in your browser. The server listens only on the local loopback address. Press Control-C to stop it. To use a different port, run this command and open the matching URL.
 
 ```sh
 PORT=4318 npm start
 ```
 
-Stop the server with Control-C. The server listens on the local loopback address only.
+### Set up a personal library
 
-To try every workflow with disposable sample files, run `npm run demo` and open http://127.0.0.1:4318. Stop the demo with Control-C to remove its temporary files.
+1. In **Settings**, choose **Create library** or **Open existing library**. Enter the library root, such as `~/dotfiles/agents`, and apply the review. Settings shows the active root.
+2. Keep each whole skill folder under `<library-root>/skills/<name>`. The root also contains the versioned `.skill-library.json` manifest with stable skill IDs, relative paths, and client selections. To reuse a library from a private dotfiles checkout on another machine, make both the manifest and the `skills/` folders available there, then choose **Open existing library**. Opening makes the library active on that machine.
+3. Review the client connections again on each machine. The manifest carries your client selections. The active path, connection evidence, and ownership of links are local to the machine. Creating or changing a link for an existing skill requires a separate review.
+
+### Connect clients
+
+In **Settings**, choose **Connect** for each client you use. Review the native inventory and select the proposed directory symlinks to create. The app leaves native originals in their current folders and publishes links at the paths below.
+
+| Client | Directory symlinks |
+| --- | --- |
+| Codex | `~/.codex/skills/<name>` |
+| Claude Code | `~/.claude/skills/<name>` |
+| Kiro | `~/.kiro/skills/<name>` |
+
+This app uses client-specific paths and creates no new links in `~/.agents/skills`. Codex also documents a separate shared discovery path. Kiro CLI and IDE share one physical link location. For Codex and Kiro, specify the installed surface and version. A **Trial** allows individual reviewed links. Choose **Confirmed** after you verify compatibility for that surface and version. This enables automatic links for new skills. Claude Code documents directory-link support. The app verifies link availability on disk. Client loading remains unverified.
+
+While a library is active, client-native and legacy shared skills are read-only in the app. Select **Review adoption** to preview moving an eligible skill folder and any client link changes. Apply the review to move it. Occupied paths appear as conflicts and stay in place.
+
+### Keep local data private
+
+The default `.data/` directory is ignored by Git. It holds device settings, link ownership, categories, favorites, history, and retired skills. Keep this directory and any migration backups private. A new machine can open the portable library and establish its own connections without copying `.data/`. Keep a separate private backup if you need to retain saved revisions and retired skills.
+
+The app makes no Git commits or pushes. It keeps source files and app data local.
+
+### Try and verify safely
+
+To explore with disposable files, run `npm run demo` and open [http://127.0.0.1:4318](http://127.0.0.1:4318). Press Control-C to stop the demo and remove its temporary home and app data. Use a different port if your normal instance already uses 4318.
+
+Run `npm test` from the checkout. The tests use disposable home and app-data directories and temporary loopback ports. They cover the local HTTP boundary, including host and origin checks and session tokens.
+
+For a manual check with your own fixtures, use a dedicated test home and data directory.
+
+```sh
+SKILL_VISUALIZER_HOME=/path/to/fixture-home SKILL_VISUALIZER_DATA=/path/to/test-data PORT=4318 npm start
+```
 
 ## Workflows
 
 - Browse personal skills by category, tag, source, or favorite status.
 - Search names, descriptions, and instructions within the current section.
 - Compare identical files and suggested similarities. Similarity is a local text comparison, not a judgment about purpose.
-- Create a skill from a guided form. Shared skills use one original in `~/.agents/skills` and a Claude link where needed.
+- Choose a personal library folder in Settings. Create skills there and review where existing skills should be available.
 - Edit skill instructions and supporting text files. Review changes before saving.
 - Recover earlier versions from local history.
 - Copy a plugin or system skill to your personal library before editing it.
@@ -35,6 +78,16 @@ To try every workflow with disposable sample files, run `npm run demo` and open 
 - Browse and edit global and project instruction files, including `AGENTS.md` and `CLAUDE.md`.
 
 The library groups links to the same original. It keeps independent copies separate. Existing skill locations stay in place.
+
+### Personal library and clients
+
+**More library actions** includes **Relocate library**, which reviews the folders, manifest, and links that will move. Relocation leaves unrelated files and folders at the old root and requires the same filesystem volume. Opening another library leaves the previous library's files and links in place.
+
+New skills use **All connected clients** by default. **Specific clients** can include none. Connecting a client proposes reviewed links for all-mode skills. Use **Review pending links** for explicit selections or skipped links. A new folder created outside the app under the library's `skills/` folder appears as pending registration.
+
+Adoption preserves saved organization and history. The review shows any existing directly supported client alias that needs replacement or removal. Links elsewhere block a move if the app discovers them. Plugins, system skills, and synced skills remain read-only and can be copied. A pre-existing link to the same target remains foreign. Disconnect removes only selected links whose recorded entry and physical parent still match. Retired managed skills restore only into the current root of their owning library.
+
+The app records intent in app data before making multi-file changes. After a restart it can roll back an uncommitted move or finish cleanup for a committed move. If an affected path was replaced or an installed folder changed, recovery can pause to preserve those files. Settings reports the path to review. Use one instance for a given app data folder. The app rejects writes based on stale app data.
 
 Use the personal views for favorites and uncategorized skills. Open Filters for source, category and tag filters. Active filters stay visible when the controls are collapsed.
 
@@ -50,33 +103,17 @@ Linked skill directories are supported. An individually linked `SKILL.md` is ski
 
 The interface opens before discovery finishes. Files appear in batches while the scan continues in the background. Existing files remain usable during a refresh. No depth or entry-count limit is applied.
 
-My skills shows personal skills under their source folders, including linked locations. Favorites and organization filters apply to both Tree and List. Projects opens with a project chooser. Select a project to see its skills and instruction files, with search, filters and Tree/List controls. Use Projects above the project name to return to the chooser. Instructions shows global and project instructions in their hierarchy. Use Tree or List to switch views. Branches start collapsed. Expand all and Collapse all control the current tree. Search preserves the ancestor folders of matching files. Linked locations can appear in several branches and open the same original. This hierarchy describes discovered files, not a running agent session.
+My skills shows personal skills under their source folders, including linked locations. Favorites and organization filters apply to both Tree and List. Projects opens with a project chooser. Select a project to see its skills and instruction files, with search, filters and Tree/List controls. Use Projects above the project name to return to the chooser. Instructions shows global and project instructions in their hierarchy. Use Tree or List to switch views. Branches start collapsed, except the selected project root, which opens on entry. Expand all and Collapse all control the current tree. Search preserves the ancestor folders of matching files. Linked locations can appear in several branches and open the same original. This hierarchy describes discovered files, not a running agent session.
 
 Navigation reuses the discovered catalog. Opening a file reads its current content from disk. Use Refresh files to discover added or removed skills and update catalog descriptions. Writes still perform a fresh discovery and validate permissions, physical paths and versions.
 
 Source files remain authoritative. Changes made in another editor are detected before a save. If the file changed, review the current file and your draft before trying again.
-
-The app stores its metadata, saved revisions, and retired files in `.data/`. Back up this directory to keep your categories, favorites, history, and retired skills. Do not delete it to reset a filter. App data is excluded from Git.
 
 History keeps up to 100 previous versions per file. The text editor accepts UTF-8 files up to 2 MB. Copies are limited to 40 MB and 1500 entries. Discovery has no fixed folder-depth or entry-count limit. Each project is traversed once using directory entries. It reads only SKILL.md and recognized instruction files, including skills outside client-specific folders such as .kiro/skills. Directory links are followed inside skills folders, with cycle checks. Dependency and generated folders are skipped. Other Markdown files remain supporting documents; they are not automatically treated as skills.
 
 Plugin caches, system skills, and synced skills are treated as read-only. A file in a plugin cache does not prove that the plugin is enabled. Likewise, the instruction map shows discovered files and scopes. It does not prove what an existing agent session loaded. Client versions and settings can affect discovery.
 
 The app does not execute skill scripts, start agents, commit project edits, or upload source contents. Markdown previews render text without executing embedded HTML.
-
-## Verification
-
-```sh
-npm test
-```
-
-Tests use temporary home directories. They must not edit real skills or global instructions.
-
-For an isolated manual test, point the app at a fixture home and a separate data directory:
-
-```sh
-SKILL_VISUALIZER_HOME=/path/to/fixture-home SKILL_VISUALIZER_DATA=/path/to/test-data PORT=4318 npm start
-```
 
 ## Architecture
 
@@ -99,11 +136,13 @@ flowchart TD
 | --- | --- | --- |
 | `server.js`, `lib/store.js` | Read configuration. Create and connect implementations. Start the loopback server. | No maintenance rules or HTTP routing. |
 | `lib/application/library.js` | Authorize maintenance operations. Serialize writes. Check versions. Save history. Commit metadata, projects and archives. | No filesystem, HTTP, environment or adapter imports. |
+| `lib/application/personal-library.js` | Derive and bind reviews for personal library changes. Decide link targets and preserve stable identities. | No filesystem or client process access. |
 | `lib/application/catalog.js` | Coordinate background discovery, revisions and partial results. | In-memory only. Ignore results from superseded generations. |
 | `lib/domain/skills.js` | Parse skill fields. Validate content and metadata. Determine source access. Compare skills. Prepare skill text. | Pure functions. No I/O or mutable shared state. |
 | `lib/adapters/discovery.js` | Scan configured sources. Resolve and group originals. Report inaccessible paths. | Reads files and the supplied state snapshot. Does not mutate sources. |
 | `lib/adapters/workspace.js` | Read and replace source files. Install, copy, retire and restore folders. Resolve project and instruction destinations. | Enforces physical path boundaries, exclusive creation and rollback. Does not own metadata or history rules. |
 | `lib/adapters/local-data.js` | Read and atomically persist app state and revisions. | Does not decide which changes are allowed. |
+| `lib/adapters/personal-library.js`, `lib/adapters/library-transactions.js` | Inspect physical library and client paths, persist the portable manifest, change reviewed folders and links, and recover interrupted operations. | Never execute clients or skill files. |
 | `lib/adapters/http.js` | Route requests. Check host, origin and session token. Serve public assets. Encode errors. | Receives the library. Does not construct it. |
 | `public/app.js` | Coordinate navigation, selection, editing, review, dialogs and focus. | Uses the HTTP API. Source permissions remain enforced on the server. |
 | `public/render-content.js` | Render escaped Markdown and review differences. | Pure text functions. No DOM or network access. |
@@ -117,7 +156,7 @@ The application depends on these ports:
 - `localData` loads and saves state, and reads and writes revision lists.
 - `newId()` and `now()` supply revision and archive identifiers and timestamps.
 
-`installSkill`, `retireSkill` and `restoreSkill` accept a commit callback. The filesystem adapter calls it after the source changes are ready. If persistence fails, the adapter reverses those source changes. The application publishes new state in memory only after persistence succeeds. This provides rollback for handled errors. It is not a crash recovery journal.
+`installSkill`, `retireSkill` and `restoreSkill` in the legacy workspace accept a commit callback with rollback for handled errors. Configured personal library operations additionally record filesystem steps in a local journal and use the durable device state to distinguish rollback from committed cleanup on restart. The application publishes new state in memory after persistence succeeds. A device-state guard serializes updates across app instances and rejects stale state.
 
 Background updates replace the browser list, filters and scan status. They do not reconstruct an open editor or dialog. A failed scan can be retried. Generation checks prevent a scan started before a mutation from publishing stale results. The complete `overview()` contract remains available for callers that need the full scan.
 
@@ -131,4 +170,4 @@ The existing `error.status` field is retained for compatibility with the API and
 
 `npm test` covers application rules with in-memory ports, real filesystem adapters with temporary homes, HTTP security, and the create/edit/conflict/history/retire/restore workflow. Failure injection checks rollback when metadata persistence fails. A dependency test prevents application and domain imports from reaching infrastructure. Rendering tests check that user text is escaped.
 
-Automated tests do not verify visual layout or keyboard focus in a real browser. Use `npm run demo` for those checks. Do not claim a new browser check based on previous test reports. The suite does not invoke skills in Codex or Claude, inspect their loaded instructions, simulate abrupt process termination, or measure clinical effectiveness.
+The suite verifies process-kill recovery at selected move, manifest, link, and commit checkpoints. It does not establish recovery from arbitrary filesystem or power failure. Automated tests do not verify real-browser layout or keyboard focus. Use `npm run demo` for those checks. The suite does not invoke skills in Codex, Claude Code, or Kiro, inspect their loaded instructions, or measure clinical effectiveness.

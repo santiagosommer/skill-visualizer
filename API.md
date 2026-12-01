@@ -15,6 +15,7 @@ GET `/api/session` returns `{token}`. POST requests require `Content-Type: appli
 | `/api/plugin-files` | Skill `id` from a known plugin | `{plugin, files}` |
 | `/api/plugin-file` | Skill `id`, plugin-relative `file` | `{content, path}` |
 | `/api/history` | `id`, `file` | `{revisions}` |
+| `/api/library-settings` | None | `{root, libraryId, error, recovery, clients, skills}` |
 
 `/api/catalog` starts discovery when needed and returns immediately. `scan` contains `{status, revision, error}`. Status is `scanning`, `complete` or `error`. Poll with the last revision to avoid retransmitting unchanged data. Stop polling at completion or error. Known files stay usable during refresh. `/api/overview` still waits for a complete scan.
 
@@ -25,17 +26,31 @@ GET `/api/session` returns `{token}`. POST requests require `Content-Type: appli
 | Endpoint | JSON input | Result |
 | --- | --- | --- |
 | `/api/refresh-library` | `{}` | Catalog and `scan` |
+| `/api/library-review` | Review input described below | `{token, action, rows, inventory}` |
+| `/api/library-apply` | `{token, rows}`, with selected row IDs | `{ok, pending, id?}` |
 | `/api/save` | `{id, file, content, version}` | `{content, version, path}` |
 | `/api/metadata` | `{id, category?, tags?, favorite?}` | `{ok: true}` |
-| `/api/create-skill` | `{name, description, body, target?}` | `{id}` |
-| `/api/copy-skill` | `{id, name, target?}` | `{id}` |
+| `/api/create-skill` | `{name, description, body, selection?, target?}` | `{id}` |
+| `/api/copy-skill` | `{id, name, selection?, target?}` | `{id}` |
 | `/api/retire` | `{id}` | `{id: archiveId}` |
 | `/api/restore-skill` | `{archiveId}` | `{id: skillId}` |
 | `/api/restore-file` | `{id, file, revision, version}` | `{content, version, path}` |
 | `/api/projects` | `{path}` | Project |
 | `/api/create-instruction` | `{scope, client, projectId?, directory?, content}` | `{id}` |
 
-`target` is `shared`, `codex` or `claude`. It defaults to `shared`. Shared creation uses one original in `~/.agents/skills` and a directory link in `~/.claude/skills`.
+Configured creation writes to the active library. Availability is `{mode: "all"}` by default or `{mode: "explicit", clients: [...]}`. Client IDs are `codex`, `claude` and `kiro`; an empty explicit list keeps the skill in the library. With a configured library, a legacy `target` of `codex` or `claude` maps to that explicit client when `selection` is omitted. `shared` maps to all. Without a configured library, the legacy creation API still accepts `target` only. Its default `shared` uses an original in `~/.agents/skills` and a directory link in `~/.claude/skills`.
+
+### Library reviews
+
+| Action | Additional input |
+| --- | --- |
+| `create`, `open`, `relocate` | `{path}`, absolute or beginning with `~/` |
+| `connect` | `{client, evidence?}`. Codex and Kiro require `{surface, version, status}`. Status is `trial` or `confirmed`. Codex surfaces are `cli` and `desktop`; Kiro surfaces are `cli` and `ide`. |
+| `disconnect` | `{client}` |
+| `adopt`, `register`, `policy` | `{id, selection?, migrateAliases?}`. `migrateAliases` enables required alias rows on adoption. |
+| `reconcile` | `{id?}`, where an omitted ID reviews all eligible links |
+
+Submit the inputs alongside `action`. Reviews are read-only. Each row includes `id`, `label`, `enabled`, and optional `required`, `checked`, `operation`, `status`, `message`, `path`, and `target`. Use enabled row IDs in the apply request and include all required rows. Tokens expire after ten minutes and are consumed on apply. Required changes whose facts have changed return HTTP 409 with `STALE_REVIEW`. Changed optional link rows are omitted and returned in `pending`. Status fields distinguish an owned link, a matching foreign link, a missing link and a conflict. Runtime reporting remains unverified.
 
 Refresh requires the session token. It starts a background scan when one is not already active. Results from superseded scan generations are ignored.
 
@@ -44,6 +59,8 @@ Instruction `scope` is `global` or `project`. `client` is `codex` or `claude`. `
 ## Records
 
 A skill includes `id`, `kind`, `name`, `description`, `path`, `source`, `scope`, `writable`, `locations`, `projectIds`, `category`, `tags`, `favorite`, `appProvided`, `content` and `hash`. `projectId` identifies its initial project when present. Scope is `personal`, `project`, `plugin` or `system`. A personal copy can include `copiedFrom: {name, path, source, copiedAt}`.
+
+Configured personal records can include `library: {status, selection?, adoptable?}`. Status is `registered`, `pending` or `native`. A registered skill uses its manifest ID. Pending and native skills are read-only until reviewed. Library archive records also identify their owning library ID.
 
 An instruction includes `id`, `kind`, `name`, `path`, `source`, `scope`, `writable`, `locations`, `projectIds`, `client` and `imports`. Scope is `global`, `project` or `system`. `projectId` can also be present.
 
@@ -68,5 +85,7 @@ The browser must review a draft before saving. The server enforces source permis
 `await createStore({homeDir, dataDir})` from `lib/store.js` composes local adapters and returns the library operations. Existing consumers can continue to use this entry point. `await createLibrary({discovery, workspace, localData, newId, now})` from `lib/application/library.js` accepts injected ports for isolated application tests.
 
 The returned operations are `overview()`, `detail(id)`, `readFile(id, file)`, `history(id, file)`, `saveFile(payload)`, `metadata(payload)`, `createSkill(payload)`, `copySkill(payload)`, `retireSkill(payload)`, `restoreSkill(payload)`, `restoreFile(payload)`, `addProject(payload)` and `createInstruction(payload)`.
+
+The composed store also exposes `librarySettings()`, `reviewLibrary(payload)`, and `applyLibrary(payload)`. The application receives the optional configured-library filesystem port through `personalLibrary`.
 
 `await createApp({homeDir?, dataDir?, store?})` from `server.js` returns an unbound Node HTTP server. Tests can inject a library through `store`. The command-line entry point binds only to `127.0.0.1`.

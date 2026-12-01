@@ -37,3 +37,42 @@ test('HTTP workflow creates, edits, detects conflict, recovers and retires a sha
   assert.equal(await readFile(file.path, 'utf8'), file.content);
   assert.equal((await get('/api/overview')).skills[0].locations.length, 2);
 });
+
+test('configured library reviews use local HTTP protection, binding and one-shot tokens', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'skill-http-library-'));
+  const homeDir = path.join(directory, 'home');
+  await mkdir(homeDir);
+  const server = await createApp({ homeDir, dataDir: path.join(directory, 'data') });
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const { token } = await (await fetch(base + '/api/session')).json();
+  async function post(endpoint, payload, headers = {}) {
+    const response = await fetch(base + '/api/' + endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(payload)
+    });
+    return [response.status, await response.json()];
+  }
+  const input = { action: 'create', path: '~/library' };
+  const auth = { 'x-session-token': token };
+  assert.equal((await post('library-review', input))[0], 403);
+  assert.equal((await post('library-review', input, { ...auth, Origin: 'https://invalid.example' }))[0], 403);
+  const [status, review] = await post('library-review', input, auth);
+  assert.equal(status, 200);
+  const apply = { token: review.token, rows: ['root'] };
+  assert.equal((await post('library-apply', apply))[0], 403);
+  assert.equal((await post('library-apply', apply, auth))[0], 200);
+  const [again, failure] = await post('library-apply', apply, auth);
+  assert.equal(again, 409);
+  assert.equal(failure.code, 'STALE_REVIEW');
+  const settings = await (await fetch(base + '/api/library-settings')).json();
+  assert.equal(path.basename(settings.root), 'library');
+});

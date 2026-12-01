@@ -32,6 +32,15 @@ await put('projects/my-app/.agents/skills/test-api/SKILL.md', skill('test-api', 
 await symlink(path.join(homeDir, '.agents/skills/review-pr'), path.join(homeDir, '.claude/skills/review-pr'));
 const store = await createStore({ homeDir, dataDir });
 await store.addProject({ path: path.join(homeDir, 'projects/my-app') });
+async function reviewed(input) {
+  const review = await store.reviewLibrary(input);
+  return store.applyLibrary({ token: review.token, rows: review.rows.filter((row) => row.enabled).map((row) => row.id) });
+}
+await put('dotfiles/work/agents/skills/pending-notes/SKILL.md', skill('pending-notes', 'Organize scratch notes for a review.', 'Group the notes by topic.'));
+await reviewed({ action: 'create', path: '~/dotfiles/work/agents' });
+await reviewed({ action: 'connect', client: 'claude' });
+await store.createSkill({ name: 'plan-release', description: 'Prepare a release checklist before merging changes.', body: '## Checklist\n\n1. Confirm the version.\n2. Review release notes.\n3. Run tests.' });
+await put('.kiro/skills/summarize-logs/SKILL.md', skill('summarize-logs', 'Summarize build logs for a handoff.', 'Group errors by cause and list their first occurrence.'));
 const overview = await store.overview();
 for (const item of overview.skills) {
   if (item.name === 'review-pr') await store.metadata({ id: item.id, category: 'Engineering', tags: ['code', 'review'], favorite: true });
