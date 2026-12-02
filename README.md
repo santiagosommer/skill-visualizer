@@ -1,16 +1,20 @@
 # Skill Visualizer
 
-A local library for personal skills and agent instructions. The interface is in English and uses a dark theme by default. It reads source files from your computer and saves edits to their original locations.
+Manage personal skills and agent instructions on your Mac. Edits are saved to the original files.
+
+## Install on Mac
+
+Requires **macOS 13.5 or later**.
+
+1. **Check your Mac.** Open **Apple menu → About This Mac**. Look for **Chip** or **Processor**.
+2. **Download the ZIP** that matches your Mac.
+   - **Apple M-series chip** → [Download for Apple Silicon](https://github.com/santiagosommer/skill-visualizer/releases/download/v1.0.0/Skill-Visualizer-1.0.0-macOS-arm64.zip)
+   - **Intel processor** → [Download for Intel](https://github.com/santiagosommer/skill-visualizer/releases/download/v1.0.0/Skill-Visualizer-1.0.0-macOS-x64.zip)
+3. **Install the app.** Double-click the ZIP in **Downloads**. Drag **Skill Visualizer.app** to **Applications**.
+4. **Open Skill Visualizer** from **Applications**. If macOS cannot verify the developer and you trust the download, select **System Settings → Privacy & Security → Open Anyway**.
+5. **Choose your library.** In the app, open **Settings**. Select **Create library** or **Open existing library**.
 
 ## Setup
-
-### Download the Mac app
-
-1. Open the [latest GitHub release](https://github.com/santiagosommer/skill-visualizer/releases/latest). Under **Assets**, download the app ZIP for your Mac. Check **Apple menu → About This Mac** for your chip or processor.
-2. Double-click the ZIP in Finder. Move **Skill Visualizer.app** to **Applications**.
-3. Open **Skill Visualizer**. In **Settings**, create a library or open your existing library.
-
-The app includes Node.js. The release notes list the supported macOS versions and give instructions for the first launch.
 
 ### Run from source
 
