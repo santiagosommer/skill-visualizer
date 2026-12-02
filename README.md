@@ -10,7 +10,7 @@ Requires **macOS 13.5 or later**.
 2. **Download the ZIP** that matches your Mac.
    - **Apple M-series chip** → [Download for Apple Silicon](https://github.com/santiagosommer/skill-visualizer/releases/download/v1.0.0/Skill-Visualizer-1.0.0-macOS-arm64.zip)
    - **Intel processor** → [Download for Intel](https://github.com/santiagosommer/skill-visualizer/releases/download/v1.0.0/Skill-Visualizer-1.0.0-macOS-x64.zip)
-3. **Install the app.** Double-click the ZIP in **Downloads**. Drag **Skill Visualizer.app** to **Applications**.
+3. **Move the app before you open it.** Double-click the ZIP in **Downloads**. Drag **Skill Visualizer.app** from **Downloads** to **Applications** so Spotlight can find it.
 4. **Open Skill Visualizer** from **Applications**. If macOS cannot verify the developer and you trust the download, select **System Settings → Privacy & Security → Open Anyway**.
 5. **Choose your library.** In the app, open **Settings**. Select **Create library** or **Open existing library**.
 
