@@ -4,9 +4,17 @@ A local library for personal skills and agent instructions. The interface is in 
 
 ## Setup
 
-### Get the app
+### Download the Mac app
 
-You need Git, Node.js 22 or later with npm, and access to the private `santiagosommer/skill-visualizer` repository on GitHub. Ask the repository owner for access if you cannot clone it. Check your tools with `git --version`, `node --version`, and `npm --version`. The workflows have been verified on macOS. Windows and Linux symlink behavior is unverified.
+1. Open the [latest GitHub release](https://github.com/santiagosommer/skill-visualizer/releases/latest). Under **Assets**, download the app ZIP for your Mac. Check **Apple menu → About This Mac** for your chip or processor.
+2. Double-click the ZIP in Finder. Move **Skill Visualizer.app** to **Applications**.
+3. Open **Skill Visualizer**. In **Settings**, create a library or open your existing library.
+
+The app includes Node.js. The release notes list the supported macOS versions and give instructions for the first launch.
+
+### Run from source
+
+Install Git and Node.js 22 or later with npm. Check your tools with `git --version`, `node --version`, and `npm --version`. The workflows have been verified on macOS. Windows and Linux symlink behavior is unverified.
 
 Clone with GitHub SSH access.
 
@@ -15,7 +23,7 @@ git clone git@github.com:santiagosommer/skill-visualizer.git
 cd skill-visualizer
 ```
 
-You can also clone with `git clone https://github.com/santiagosommer/skill-visualizer.git` using an authorized GitHub account.
+You can also clone with `git clone https://github.com/santiagosommer/skill-visualizer.git`.
 
 The app has no npm dependencies. You can skip `npm install`. Choose a way to start it from the checkout.
 
