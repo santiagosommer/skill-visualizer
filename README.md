@@ -20,11 +20,38 @@ You can also clone with `git clone https://github.com/santiagosommer/skill-visua
 The app has no npm dependencies. You can skip `npm install`. Choose a way to start it from the checkout.
 
 - **Try the app with sample data.** Run `npm run demo` and open [http://127.0.0.1:4318](http://127.0.0.1:4318). The demo uses temporary files and works without an installed client.
-- **Use your own files.** Run `npm start` and open [http://127.0.0.1:4317](http://127.0.0.1:4317). The app discovers files in your home directory. Follow the library setup below to create skills and manage client links.
+- **Use the desktop app on macOS.** Follow the [desktop setup](#use-the-macos-desktop-app).
+- **Use your own files in a browser.** Run `npm start` and open [http://127.0.0.1:4317](http://127.0.0.1:4317). The app discovers files in your home directory. Follow the library setup below to create skills and manage client links.
 
 The server listens only on loopback. Press Control-C to stop it. If port 4317 is busy, run `PORT=4318 npm start` and open the matching URL. Use `npm run dev` to restart the server automatically when you change server code. Refresh the browser to see frontend changes.
 
 If Claude Code shows a path that contains `skill-visualizer-demo-`, you opened the demo. On macOS the temporary path can start with `/private/`. Stop the demo, run `npm start`, and open the URL printed in that terminal. The normal Claude Code path is `~/.claude/skills` unless you set `SKILL_VISUALIZER_HOME` to use a different home directory.
+
+### Use the macOS desktop app
+
+Build the app on a Mac. Use the Xcode Command Line Tools and a standalone copy of Node.js 22 or later for your Mac. To install the command line tools, run `xcode-select --install`.
+
+**If you already use the browser app**, you can use the same library, projects, client connections, and history in the desktop app.
+
+1. In the terminal that runs the browser server, press Control-C.
+2. Open a terminal in the project folder.
+3. Set the desktop app to use the existing data folder. Run this command once. If you use a different data folder, replace `$PWD/.data` with its full path.
+
+```sh
+defaults write local.skill-visualizer.desktop DataDirectory -string "$PWD/.data"
+```
+
+**To start the desktop app**, run `npm run desktop` from the project folder. This command builds the app and opens its window. Open **Settings** to check the active library path.
+
+For later use, double-click `dist/Skill Visualizer.app` in Finder. You can also move the app to Applications. The app contains Node.js. It starts its own local server when you open the window. It stops the server when you quit. After a source update, run `npm run desktop:build` to build a new copy in `dist/`.
+
+| Folder | Contents |
+| --- | --- |
+| The library folder you select in **Settings** | Your skills and the library manifest |
+| `~/Library/Application Support/Skill Visualizer` | Desktop settings, projects, and history for a new installation |
+| `.data/` in the project folder | Browser app data by default. The desktop app also uses this folder if you select it with the command above. |
+
+To use the default desktop data folder again, quit the app. Run `defaults delete local.skill-visualizer.desktop DataDirectory` and open the app again.
 
 ### Set up a personal library
 
@@ -123,6 +150,8 @@ The diagram shows code dependencies. Adapters implement the ports consumed by th
 
 ```mermaid
 flowchart TD
+    Window[macOS window] --> Desktop[desktop/server.js]
+    Desktop --> Server
     Server[server.js: startup] --> Store[lib/store.js: composition]
     Server --> HTTP[HTTP adapter]
     Store --> Library[Application: createLibrary]
@@ -134,6 +163,7 @@ flowchart TD
 
 | Owner | Responsibility | Limits |
 | --- | --- | --- |
+| `desktop/main.swift`, `desktop/server.js` | Open the macOS window. Start the local server and stop it when the app quits. | Use the same interface and maintenance operations as the browser app. |
 | `server.js`, `lib/store.js` | Read configuration. Create and connect implementations. Start the loopback server. | No maintenance rules or HTTP routing. |
 | `lib/application/library.js` | Authorize maintenance operations. Serialize writes. Check versions. Save history. Commit metadata, projects and archives. | No filesystem, HTTP, environment or adapter imports. |
 | `lib/application/personal-library.js` | Derive and bind reviews for personal library changes. Decide link targets and preserve stable identities. | No filesystem or client process access. |
@@ -167,6 +197,8 @@ Add maintenance rules to the application or domain. Change path handling in the 
 The existing `error.status` field is retained for compatibility with the API and store consumers. It is a transport-shaped error convention, not a fully independent domain error model. See [API.md](API.md) for the public contract.
 
 ## Verification scope
+
+The desktop server test uses a temporary home folder. It checks that the server opens a local port and serves the app page. It also checks that the server exits when its input pipe closes.
 
 `npm test` covers application rules with in-memory ports, real filesystem adapters with temporary homes, HTTP security, and the create/edit/conflict/history/retire/restore workflow. Failure injection checks rollback when metadata persistence fails. A dependency test prevents application and domain imports from reaching infrastructure. Rendering tests check that user text is escaped.
 

@@ -1792,7 +1792,10 @@ fileDialog.addEventListener("cancel", (event) => {
 });
 
 window.addEventListener("beforeunload", (event) => {
-  if (dirty()) {
+  const draftFields = dialog.open
+    ? dialog.querySelectorAll('#create-form input[name="name"], #create-form textarea, #instruction-form textarea, #instruction-form input[name="directory"]')
+    : [];
+  if (dirty() || Array.from(draftFields).some((field) => field.value !== field.defaultValue)) {
     event.preventDefault();
     event.returnValue = "";
   }
