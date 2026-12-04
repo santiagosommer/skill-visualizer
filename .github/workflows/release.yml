@@ -1,0 +1,103 @@
+name: Release macOS app
+
+on:
+  push:
+    tags: ['v[0-9]*.[0-9]*.[0-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || !github.event.deleted
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            node_sha256: 372331b969779ab5d15b949884fc6eaf88d5afe87bde8ba881d6400b9100ffc4
+          - runner: macos-15-intel
+            arch: x64
+            node_sha256: ffd5ee293467927f3ee731a553eb88fd1f48cf74eebc2d74a6babe4af228673b
+    runs-on: ${{ matrix.runner }}
+    env:
+      ARCH: ${{ matrix.arch }}
+      ZIP_NAME: Skill-Visualizer-macOS-${{ matrix.arch }}.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the verified standalone Node.js runtime
+        working-directory: ${{ runner.temp }}
+        env:
+          EXPECTED_SHA256: ${{ matrix.node_sha256 }}
+        run: |
+          runtime="node-v24.15.0-darwin-$ARCH"
+          curl -fsSLO --retry 3 "https://nodejs.org/dist/v24.15.0/$runtime.tar.gz"
+          echo "$EXPECTED_SHA256  $runtime.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$runtime.tar.gz"
+          echo "$RUNNER_TEMP/$runtime/bin" >> "$GITHUB_PATH"
+      - name: Set the release version from the tag
+        if: github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "Expected vMAJOR.MINOR.PATCH"; exit 1; }
+          npm pkg set version="${GITHUB_REF_NAME#v}"
+      - name: Test and build
+        run: |
+          test "$(node -p process.arch)" = "$ARCH"
+          npm test
+          npm run desktop:build
+      - name: Package and verify the download
+        working-directory: dist
+        run: |
+          app="Skill Visualizer.app"
+          zip -Xqr "$ZIP_NAME" "$app"
+          unzip -q "$ZIP_NAME" -d "$RUNNER_TEMP/unpacked"
+          bundle="$RUNNER_TEMP/unpacked/$app"
+          codesign --verify --deep --strict "$bundle"
+          test -s "$bundle/Contents/Resources/runtime/LICENSE"
+          test "$("$bundle/Contents/Resources/runtime/node" -p process.arch)" = "$ARCH"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/${{ env.ZIP_NAME }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: macos-release-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: macos-*
+          path: assets
+          merge-multiple: true
+      - name: Publish both downloads together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          arm=assets/Skill-Visualizer-macOS-arm64.zip
+          intel=assets/Skill-Visualizer-macOS-x64.zip
+          test -s "$arm" && test -s "$intel"
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
+            if [[ "$draft" == false ]]; then
+              echo "Release $tag is already published."
+              exit 0
+            fi
+          else
+            gh release create "$tag" --verify-tag --draft --title "Skill Visualizer ${tag#v} for macOS" \
+              --generate-notes --notes "Requires macOS 13.5 or later. Download the arm64 ZIP for Apple silicon or the x64 ZIP for Intel. The app uses an ad hoc signature. See the [installation steps](https://github.com/$GH_REPO#install-on-mac) for first launch."
+          fi
+          gh release upload "$tag" "$arm" "$intel" --clobber
+          release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
+          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=false -f make_latest=legacy --silent

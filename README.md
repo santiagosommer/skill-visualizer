@@ -8,8 +8,8 @@ Requires **macOS 13.5 or later**.
 
 1. **Check your Mac.** Open **Apple menu → About This Mac**. Look for **Chip** or **Processor**.
 2. **Download the ZIP** that matches your Mac.
-   - **Apple M-series chip** → [Download for Apple Silicon](https://github.com/santiagosommer/skill-visualizer/releases/download/v1.0.0/Skill-Visualizer-1.0.0-macOS-arm64.zip)
-   - **Intel processor** → [Download for Intel](https://github.com/santiagosommer/skill-visualizer/releases/download/v1.0.0/Skill-Visualizer-1.0.0-macOS-x64.zip)
+   - **Apple M-series chip** → [Download for Apple Silicon](https://github.com/santiagosommer/skill-visualizer/releases/latest/download/Skill-Visualizer-macOS-arm64.zip)
+   - **Intel processor** → [Download for Intel](https://github.com/santiagosommer/skill-visualizer/releases/latest/download/Skill-Visualizer-macOS-x64.zip)
 3. **Move the app before you open it.** Double-click the ZIP in **Downloads**. Drag **Skill Visualizer.app** from **Downloads** to **Applications** so Spotlight can find it.
 4. **Open Skill Visualizer** from **Applications**. If macOS cannot verify the developer and you trust the download, select **System Settings → Privacy & Security → Open Anyway**.
 5. **Choose your library.** In the app, open **Settings**. Select **Create library** or **Open existing library**.
@@ -207,6 +207,19 @@ A save checks the current version, persists a revision, and asks the workspace a
 Add maintenance rules to the application or domain. Change path handling in the adapters. An alternate source implementation must satisfy the same ports, including path safety and rollback. Keep editor lifecycle and focus coordination in the browser owner. Do not split it into modules that only forward calls.
 
 The existing `error.status` field is retained for compatibility with the API and store consumers. It is a transport-shaped error convention, not a fully independent domain error model. See [API.md](API.md) for the public contract.
+
+## Publish a Mac release
+
+Push a version tag on the commit you want to release. For example, run these commands from an up-to-date `main`:
+
+```sh
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+Use a new `vMAJOR.MINOR.PATCH` tag for each release. GitHub Actions uses the tag as the app version. It tests and builds the app on Apple Silicon and Intel. It publishes both ZIPs after both builds pass. The download links above follow the latest release automatically.
+
+To test both builds before tagging, open **Actions → Release macOS app → Run workflow**. A manual run saves the ZIPs as workflow artifacts. Only a tag push publishes a release.
 
 ## Verification scope
 
