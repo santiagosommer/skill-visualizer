@@ -1,0 +1,9 @@
+[package]
+name = "sv-app"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+sv-domain = { path = "../sv-domain" }
+serde_json = { version = "1", features = ["preserve_order"] }

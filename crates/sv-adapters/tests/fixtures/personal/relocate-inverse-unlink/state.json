@@ -1,0 +1,46 @@
+{
+  "projects": [],
+  "metadata": {},
+  "archives": [],
+  "personalLibrary": {
+    "active": {
+      "id": "283d0af2-2196-497d-9273-3a6ded14ebf0",
+      "root": "{{HOME}}/dotfiles/work/agents",
+      "identity": {
+        "$entry": "{{HOME}}/dotfiles/work/agents"
+      }
+    },
+    "clients": {
+      "claude": {
+        "evidence": {
+          "documented": {
+            "documented": true
+          }
+        }
+      }
+    },
+    "libraries": {
+      "283d0af2-2196-497d-9273-3a6ded14ebf0": {
+        "root": "{{HOME}}/dotfiles/work/agents",
+        "links": {
+          "a9946199-9f71-4ce1-8bc0-68df6a8acda2": {
+            "claude": {
+              "name": "crash-test",
+              "link": {
+                "$entry": "{{HOME}}/.claude/skills/crash-test"
+              },
+              "parent": {
+                "$entry": "{{HOME}}/.claude/skills"
+              }
+            }
+          }
+        },
+        "ids": [
+          "a9946199-9f71-4ce1-8bc0-68df6a8acda2"
+        ]
+      }
+    },
+    "adoptedIds": {}
+  },
+  "libraryOperation": "e70033fb-7fcf-4839-9c40-10fba20f310f"
+}

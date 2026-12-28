@@ -1,0 +1,16 @@
+[package]
+name = "sv-web"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+sv-view = { path = "../sv-view" }
+serde_json = { version = "1", features = ["preserve_order"] }
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Window","Document","Element","HtmlElement","Node","NodeList","Event","KeyboardEvent","MouseEvent","EventTarget","HtmlInputElement","HtmlTextAreaElement","HtmlSelectElement","HtmlOptionElement","HtmlDialogElement","HtmlButtonElement","HtmlFormElement","HtmlFieldSetElement","HtmlDetailsElement","HtmlFormControlsCollection","FormData","DomTokenList","FocusOptions","Response","Request","RequestInit","Headers","BeforeUnloadEvent","MediaQueryList","DomRectList","DomRect","ScrollToOptions","ScrollBehavior","SubmitEvent","AddEventListenerOptions","CssStyleDeclaration","HtmlCollection","Text","Location","Storage","History","console","DocumentFragment","HtmlTemplateElement","FocusEvent","InputEvent"] }

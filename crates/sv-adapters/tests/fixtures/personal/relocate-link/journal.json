@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "id": "da8b6731-b852-44f4-a264-c1260c9d4a86",
+  "steps": [
+    {
+      "kind": "mkdir",
+      "file": "{{HOME}}/moved",
+      "parent": {
+        "$entry": "{{HOME}}"
+      },
+      "parents": {
+        "{{HOME}}": {
+          "$entry": "{{HOME}}"
+        }
+      },
+      "placed": {
+        "$entry": "{{HOME}}/moved"
+      }
+    },
+    {
+      "kind": "mkdir",
+      "file": "{{HOME}}/moved/skills",
+      "parents": {
+        "{{HOME}}/moved": {
+          "$entry": "{{HOME}}/moved"
+        }
+      },
+      "placed": {
+        "$entry": "{{HOME}}/moved/skills"
+      }
+    },
+    {
+      "kind": "move",
+      "from": "{{HOME}}/dotfiles/work/agents/skills/crash-test",
+      "to": "{{HOME}}/moved/skills/crash-test",
+      "source": {
+        "$entry": "{{HOME}}/moved/skills/crash-test"
+      },
+      "parents": {
+        "{{HOME}}/moved/skills": {
+          "$entry": "{{HOME}}/moved/skills"
+        },
+        "{{HOME}}/dotfiles/work/agents/skills": {
+          "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+        }
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "directory",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    },
+    {
+      "kind": "manifest",
+      "file": "{{HOME}}/moved/.skill-library.json",
+      "before": null,
+      "previous": null,
+      "value": {
+        "version": 1,
+        "id": "97375fe2-e0c7-4b8c-a90b-997adb3d3408",
+        "skills": [
+          {
+            "id": "bbad330d-06ab-41bd-b345-29f52a6e7d54",
+            "path": "skills/crash-test",
+            "selection": {
+              "mode": "all"
+            }
+          }
+        ]
+      },
+      "parents": {
+        "{{HOME}}/moved": {
+          "$entry": "{{HOME}}/moved"
+        }
+      },
+      "stage": "{{HOME}}/moved/.skill-visualizer-de67fcda-d603-4fa6-a898-b7300fad2914.tmp",
+      "staged": {
+        "$entry": "{{HOME}}/moved/.skill-library.json"
+      }
+    },
+    {
+      "kind": "unlink",
+      "file": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+      "before": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-6f6c6d67-c6eb-4df2-8bd9-3d85a3d4a781.tmp"
+      },
+      "parent": {
+        "$entry": "{{HOME}}/dotfiles/work/agents"
+      },
+      "previous": "{\n  \"version\": 1,\n  \"id\": \"97375fe2-e0c7-4b8c-a90b-997adb3d3408\",\n  \"skills\": [\n    {\n      \"id\": \"bbad330d-06ab-41bd-b345-29f52a6e7d54\",\n      \"path\": \"skills/crash-test\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    }\n  ]\n}\n",
+      "parents": {
+        "{{HOME}}/dotfiles/work/agents": {
+          "$entry": "{{HOME}}/dotfiles/work/agents"
+        }
+      },
+      "stage": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-6f6c6d67-c6eb-4df2-8bd9-3d85a3d4a781.tmp",
+      "stageReservation": {
+        "identity": "0:0:0",
+        "type": "file",
+        "device": "0",
+        "stamp": "0:0:0"
+      },
+      "staged": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-6f6c6d67-c6eb-4df2-8bd9-3d85a3d4a781.tmp"
+      }
+    },
+    {
+      "kind": "unlink",
+      "file": "{{HOME}}/.claude/skills/crash-test",
+      "before": {
+        "$entry": "{{HOME}}/.claude/skills/.skill-visualizer-af32390c-87be-4ec6-bedf-56f8c58634ac.tmp"
+      },
+      "parent": {
+        "$entry": "{{HOME}}/.claude/skills"
+      },
+      "parents": {
+        "{{HOME}}/.claude/skills": {
+          "$entry": "{{HOME}}/.claude/skills"
+        }
+      },
+      "stage": "{{HOME}}/.claude/skills/.skill-visualizer-af32390c-87be-4ec6-bedf-56f8c58634ac.tmp",
+      "stageReservation": {
+        "identity": "0:0:0",
+        "type": "file",
+        "device": "0",
+        "stamp": "0:0:0"
+      },
+      "staged": {
+        "$entry": "{{HOME}}/.claude/skills/.skill-visualizer-af32390c-87be-4ec6-bedf-56f8c58634ac.tmp"
+      }
+    },
+    {
+      "kind": "link",
+      "file": "{{HOME}}/.claude/skills/crash-test",
+      "target": "{{HOME}}/moved/skills/crash-test",
+      "client": "claude",
+      "skillId": "bbad330d-06ab-41bd-b345-29f52a6e7d54",
+      "skillName": "crash-test",
+      "parent": {
+        "$entry": "{{HOME}}/.claude/skills"
+      },
+      "parents": {
+        "{{HOME}}/.claude/skills": {
+          "$entry": "{{HOME}}/.claude/skills"
+        }
+      },
+      "stage": "{{HOME}}/.claude/skills/.skill-visualizer-1b56a502-a786-4e3e-a31b-29dd59171ef4.tmp",
+      "staged": {
+        "$entry": "{{HOME}}/.claude/skills/crash-test"
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "file",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    }
+  ]
+}

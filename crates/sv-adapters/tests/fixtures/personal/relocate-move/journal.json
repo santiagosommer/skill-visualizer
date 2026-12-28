@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "d9ddf571-eac0-4714-a73c-99ef49f05a58",
+  "steps": [
+    {
+      "kind": "mkdir",
+      "file": "{{HOME}}/moved",
+      "parent": {
+        "$entry": "{{HOME}}"
+      },
+      "parents": {
+        "{{HOME}}": {
+          "$entry": "{{HOME}}"
+        }
+      },
+      "placed": {
+        "$entry": "{{HOME}}/moved"
+      }
+    },
+    {
+      "kind": "mkdir",
+      "file": "{{HOME}}/moved/skills",
+      "parents": {
+        "{{HOME}}/moved": {
+          "$entry": "{{HOME}}/moved"
+        }
+      },
+      "placed": {
+        "$entry": "{{HOME}}/moved/skills"
+      }
+    },
+    {
+      "kind": "move",
+      "from": "{{HOME}}/dotfiles/work/agents/skills/crash-test",
+      "to": "{{HOME}}/moved/skills/crash-test",
+      "source": {
+        "$entry": "{{HOME}}/moved/skills/crash-test"
+      },
+      "parents": {
+        "{{HOME}}/moved/skills": {
+          "$entry": "{{HOME}}/moved/skills"
+        },
+        "{{HOME}}/dotfiles/work/agents/skills": {
+          "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+        }
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "directory",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "scenario": "relocate-inverse-unlink",
+  "phase": "rollback:unlink",
+  "stepKinds": [
+    "mkdir",
+    "mkdir",
+    "move",
+    "manifest",
+    "unlink",
+    "unlink"
+  ],
+  "lock": true,
+  "committed": false,
+  "recovery": null,
+  "root": "{{HOME}}/dotfiles/work/agents",
+  "home": [
+    {
+      "path": "{{HOME}}/.claude",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/.claude/skills",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/.claude/skills/crash-test",
+      "type": "link",
+      "mode": 493,
+      "target": "{{HOME}}/dotfiles/work/agents/skills/crash-test"
+    },
+    {
+      "path": "{{HOME}}/dotfiles",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+      "type": "file",
+      "mode": 384,
+      "content": "{\n  \"version\": 1,\n  \"id\": \"283d0af2-2196-497d-9273-3a6ded14ebf0\",\n  \"skills\": [\n    {\n      \"id\": \"a9946199-9f71-4ce1-8bc0-68df6a8acda2\",\n      \"path\": \"skills/crash-test\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    }\n  ]\n}\n"
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/crash-test",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/crash-test/SKILL.md",
+      "type": "file",
+      "mode": 384,
+      "content": "---\nname: crash-test\ndescription: \"Review changes.\"\n---\n\nRead the complete diff.\n"
+    }
+  ],
+  "data": [
+    {
+      "path": "{{DATA}}/state.json",
+      "type": "file"
+    }
+  ]
+}

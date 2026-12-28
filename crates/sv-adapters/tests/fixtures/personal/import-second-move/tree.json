@@ -1,0 +1,78 @@
+[
+  {
+    "path": "{{HOME}}/.claude",
+    "type": "dir",
+    "mode": 493
+  },
+  {
+    "path": "{{HOME}}/.claude/skills",
+    "type": "dir",
+    "mode": 493
+  },
+  {
+    "path": "{{HOME}}/dotfiles",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"version\": 1,\n  \"id\": \"ec829da8-8992-47ac-b7c9-47dfe7fa0e6d\",\n  \"skills\": []\n}\n"
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/first-import",
+    "type": "dir",
+    "mode": 493
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/first-import/SKILL.md",
+    "type": "file",
+    "mode": 420,
+    "content": "---\nname: fixture\ndescription: Review changes.\n---\n\nRead the diff."
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/second-import",
+    "type": "dir",
+    "mode": 493
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/second-import/SKILL.md",
+    "type": "file",
+    "mode": 420,
+    "content": "---\nname: fixture\ndescription: Review changes.\n---\n\nRead the diff."
+  },
+  {
+    "path": "{{DATA}}/library-operation.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\"version\":1,\"id\":\"aeb029ab-f039-4223-9470-3ac3f12d8f50\",\"steps\":[{\"kind\":\"move\",\"from\":\"{{HOME}}/.claude/skills/first-import\",\"to\":\"{{HOME}}/dotfiles/work/agents/skills/first-import\",\"source\":{\"identity\":\"16777230:147252535:1796823308552787347\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308553097722:1796823308553097722\"},\"parent\":{\"identity\":\"16777230:147252524:1796823308531692445\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308531692445:1796823308531723529\"},\"reviewedSource\":{\"version\":\"67ea7146501583f0fb6edc0665192bd159711bc32e48c154aca8aa7fccf5dd5d\",\"parent\":{\"identity\":\"16777230:147252534:1796823308552599180\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823308553993432:1796823308553993432\"}},\"parents\":{\"{{HOME}}/dotfiles/work/agents/skills\":{\"identity\":\"16777230:147252524:1796823308531692445\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308531692445:1796823308531723529\"},\"{{HOME}}/.claude/skills\":{\"identity\":\"16777230:147252534:1796823308552599180\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823308553993432:1796823308553993432\"}},\"reservation\":{\"identity\":\"16777230:147252558:1796823308815280843\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308815280843:1796823308815323010\"}},{\"kind\":\"move\",\"from\":\"{{HOME}}/.claude/skills/second-import\",\"to\":\"{{HOME}}/dotfiles/work/agents/skills/second-import\",\"source\":{\"identity\":\"16777230:147252537:1796823308553990223\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308554292349:1796823308554292349\"},\"parent\":{\"identity\":\"16777230:147252524:1796823308531692445\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308531692445:1796823308531723529\"},\"reviewedSource\":{\"version\":\"2e360d1192a497d5ca528516d9c49a6623b78764178d37ace43e7d00a1ffa98c\",\"parent\":{\"identity\":\"16777230:147252534:1796823308552599180\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823308553993432:1796823308553993432\"}},\"parents\":{\"{{HOME}}/dotfiles/work/agents/skills\":{\"identity\":\"16777230:147252524:1796823308531692445\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308816899512:1796823308816899512\"},\"{{HOME}}/.claude/skills\":{\"identity\":\"16777230:147252534:1796823308552599180\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308816899595:1796823308816899595\"}},\"reservation\":{\"identity\":\"16777230:147252563:1796823308819576140\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308819576140:1796823308819609099\"}}]}"
+  },
+  {
+    "path": "{{DATA}}/library-operation.lock",
+    "type": "file",
+    "mode": 384,
+    "content": "55201"
+  },
+  {
+    "path": "{{DATA}}/state.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"projects\": [],\n  \"metadata\": {},\n  \"archives\": [],\n  \"personalLibrary\": {\n    \"active\": {\n      \"id\": \"ec829da8-8992-47ac-b7c9-47dfe7fa0e6d\",\n      \"root\": \"{{HOME}}/dotfiles/work/agents\",\n      \"identity\": {\n        \"identity\": \"16777230:147252521:1796823308529607943\",\n        \"type\": \"directory\",\n        \"device\": \"16777230\",\n        \"stamp\": \"160:1796823308536692035:1796823308536692035\"\n      }\n    },\n    \"clients\": {},\n    \"libraries\": {\n      \"ec829da8-8992-47ac-b7c9-47dfe7fa0e6d\": {\n        \"root\": \"{{HOME}}/dotfiles/work/agents\",\n        \"links\": {}\n      }\n    },\n    \"adoptedIds\": {}\n  },\n  \"libraryOperation\": \"f2202066-59a9-47cd-8dcd-f69f269e530c\"\n}"
+  }
+]

@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "id": "6f16e233-6cb4-423f-b4c9-4ba3e079ac5c",
+  "steps": [
+    {
+      "kind": "move",
+      "from": "{{HOME}}/.claude/skills/first-import",
+      "to": "{{HOME}}/dotfiles/work/agents/skills/first-import",
+      "source": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/skills/first-import"
+      },
+      "parent": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+      },
+      "reviewedSource": {
+        "version": "258736ed0bbb5a6f4464451fed597891aadf80cba7f931a2119dabbcb24cc75f",
+        "parent": {
+          "$entry": "{{HOME}}/.claude/skills"
+        }
+      },
+      "parents": {
+        "{{HOME}}/dotfiles/work/agents/skills": {
+          "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+        },
+        "{{HOME}}/.claude/skills": {
+          "$entry": "{{HOME}}/.claude/skills"
+        }
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "directory",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    },
+    {
+      "kind": "move",
+      "from": "{{HOME}}/.claude/skills/second-import",
+      "to": "{{HOME}}/dotfiles/work/agents/skills/second-import",
+      "source": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/skills/second-import"
+      },
+      "parent": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+      },
+      "reviewedSource": {
+        "version": "9f9ebe59234ae796eb5e672a9f46c57e8cb336f9b880f1153696358620c64f1b",
+        "parent": {
+          "$entry": "{{HOME}}/.claude/skills"
+        }
+      },
+      "parents": {
+        "{{HOME}}/dotfiles/work/agents/skills": {
+          "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+        },
+        "{{HOME}}/.claude/skills": {
+          "$entry": "{{HOME}}/.claude/skills"
+        }
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "directory",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    },
+    {
+      "kind": "manifest",
+      "file": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+      "before": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-08c94558-0682-4f2c-b1b1-0337e2147e89.tmp"
+      },
+      "previous": "{\n  \"version\": 1,\n  \"id\": \"53c14b84-8a7b-473c-beda-248d31c1d2a5\",\n  \"skills\": []\n}\n",
+      "value": {
+        "version": 1,
+        "id": "53c14b84-8a7b-473c-beda-248d31c1d2a5",
+        "skills": [
+          {
+            "id": "f392e6cc960e08b87f30fd1a",
+            "path": "skills/first-import",
+            "selection": {
+              "mode": "explicit",
+              "clients": [
+                "claude"
+              ]
+            }
+          },
+          {
+            "id": "55051569dc55251f45eddbd3",
+            "path": "skills/second-import",
+            "selection": {
+              "mode": "explicit",
+              "clients": [
+                "claude"
+              ]
+            }
+          }
+        ]
+      },
+      "parent": {
+        "$entry": "{{HOME}}/dotfiles/work/agents"
+      },
+      "parents": {
+        "{{HOME}}/dotfiles/work/agents": {
+          "$entry": "{{HOME}}/dotfiles/work/agents"
+        }
+      },
+      "stage": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-61ff0d4e-7c9d-4dd3-a066-da472ae7a2f4.tmp",
+      "backup": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-08c94558-0682-4f2c-b1b1-0337e2147e89.tmp",
+      "staged": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/.skill-library.json"
+      },
+      "backedUp": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-08c94558-0682-4f2c-b1b1-0337e2147e89.tmp"
+      }
+    },
+    {
+      "kind": "link",
+      "file": "{{HOME}}/.claude/skills/first-import",
+      "target": "{{HOME}}/dotfiles/work/agents/skills/first-import",
+      "client": "claude",
+      "skillId": "f392e6cc960e08b87f30fd1a",
+      "skillName": "first-import",
+      "parent": {
+        "$entry": "{{HOME}}/.claude/skills"
+      },
+      "parents": {
+        "{{HOME}}/.claude/skills": {
+          "$entry": "{{HOME}}/.claude/skills"
+        }
+      },
+      "stage": "{{HOME}}/.claude/skills/.skill-visualizer-4109745f-6afa-4262-9903-25f17bae3976.tmp",
+      "staged": {
+        "$entry": "{{HOME}}/.claude/skills/first-import"
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "file",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    },
+    {
+      "kind": "link",
+      "file": "{{HOME}}/.claude/skills/second-import",
+      "target": "{{HOME}}/dotfiles/work/agents/skills/second-import",
+      "client": "claude",
+      "skillId": "55051569dc55251f45eddbd3",
+      "skillName": "second-import",
+      "parent": {
+        "$entry": "{{HOME}}/.claude/skills"
+      },
+      "parents": {
+        "{{HOME}}/.claude/skills": {
+          "$entry": "{{HOME}}/.claude/skills"
+        }
+      },
+      "stage": "{{HOME}}/.claude/skills/.skill-visualizer-2dfb7f36-9cd8-4482-a677-b2d644878f08.tmp",
+      "staged": {
+        "$entry": "{{HOME}}/.claude/skills/second-import"
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "file",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    }
+  ]
+}

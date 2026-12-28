@@ -18,7 +18,7 @@ Requires **macOS 13.5 or later**.
 
 ### Run from source
 
-Install Git and Node.js 22 or later with npm. Check your tools with `git --version`, `node --version`, and `npm --version`. The workflows have been verified on macOS. Windows and Linux symlink behavior is unverified.
+Install Git and the Rust toolchain with [rustup](https://rustup.rs). The `rust-toolchain.toml` file in the checkout pins a specific stable Rust release and the `wasm32-unknown-unknown` target, so rustup installs both on the first build. Check your tools with `git --version`, `cargo --version`, and `rustup show`. Node.js and npm are not needed. The workflows have been verified on macOS. Windows and Linux symlink behavior is unverified.
 
 Clone with GitHub SSH access.
 
@@ -29,19 +29,36 @@ cd skill-visualizer
 
 You can also clone with `git clone https://github.com/santiagosommer/skill-visualizer.git`.
 
-The app has no npm dependencies. You can skip `npm install`. Choose a way to start it from the checkout.
+The first build downloads Rust crates and compiles the browser interface to WebAssembly, so it takes a few minutes. Choose a way to start the app from the checkout.
 
-- **Try the app with sample data.** Run `npm run demo` and open [http://127.0.0.1:4318](http://127.0.0.1:4318). The demo uses temporary files and works without an installed client.
+- **Try the app with sample data.** Run `cargo xtask demo` and open [http://127.0.0.1:4318](http://127.0.0.1:4318). The demo uses temporary files and works without an installed client.
 - **Use the desktop app on macOS.** Follow the [desktop setup](#use-the-macos-desktop-app).
-- **Use your own files in a browser.** Run `npm start` and open [http://127.0.0.1:4317](http://127.0.0.1:4317). The app discovers files in your home directory. Follow the library setup below to create skills and manage client links.
+- **Use your own files in a browser.** Run `cargo xtask start` and open [http://127.0.0.1:4317](http://127.0.0.1:4317). The app discovers files in your home directory and keeps its data in `.data/` in the checkout. Follow the library setup below to create skills and manage client links.
 
-The server listens only on loopback. Press Control-C to stop it. If port 4317 is busy, run `PORT=4318 npm start` and open the matching URL. Use `npm run dev` to restart the server automatically when you change server code. Refresh the browser to see frontend changes.
+The server listens only on loopback. Press Control-C to stop it. If port 4317 is busy, the server prints `Port 4317 is in use. Use PORT=4318 cargo xtask start.` and exits. Run the suggested command and open the matching URL. Use `cargo xtask dev` to rebuild and restart the server automatically when you change sources. Refresh the browser to see changes.
 
-If Claude Code shows a path that contains `skill-visualizer-demo-`, you opened the demo. On macOS the temporary path can start with `/private/`. Stop the demo, run `npm start`, and open the URL printed in that terminal. The normal Claude Code path is `~/.claude/skills` unless you set `SKILL_VISUALIZER_HOME` to use a different home directory.
+You can also run the server binary directly.
+
+```sh
+cargo run --release -p skill-visualizer
+cargo run --release -p skill-visualizer -- demo
+```
+
+These environment variables apply to the server:
+
+| Variable | Meaning |
+| --- | --- |
+| `PORT` | Loopback port. The default is 4317, or 4318 for the demo. |
+| `SKILL_VISUALIZER_HOME` | Home directory to scan. The default is your home directory. |
+| `SKILL_VISUALIZER_DATA` | App data directory. For runs from source the default is `.data/` in the checkout where the binary was built. Set it when you move the binary. |
+
+`cargo run --release -p skill-visualizer -- desktop-server` is the mode the desktop app uses. It picks a free port, prints `http://127.0.0.1:<port>/` as its only output line, and stops when its input closes. You do not need to run it yourself.
+
+If Claude Code shows a path that contains `skill-visualizer-demo-`, you opened the demo. On macOS the temporary path can start with `/private/`. Stop the demo, run `cargo xtask start`, and open the URL printed in that terminal. The normal Claude Code path is `~/.claude/skills` unless you set `SKILL_VISUALIZER_HOME` to use a different home directory.
 
 ### Use the macOS desktop app
 
-Build the app on a Mac. Use the Xcode Command Line Tools and a standalone copy of Node.js 22 or later for your Mac. To install the command line tools, run `xcode-select --install`.
+Build the app on a Mac. Use the Xcode Command Line Tools and the Rust toolchain from the setup above. To install the command line tools, run `xcode-select --install`.
 
 **If you already use the browser app**, you can use the same library, projects, client connections, and history in the desktop app.
 
@@ -53,9 +70,9 @@ Build the app on a Mac. Use the Xcode Command Line Tools and a standalone copy o
 defaults write local.skill-visualizer.desktop DataDirectory -string "$PWD/.data"
 ```
 
-**To start the desktop app**, run `npm run desktop` from the project folder. This command builds the app and opens its window. Open **Settings** to check the active library path.
+**To start the desktop app**, run `cargo xtask desktop` from the project folder. This command builds the app and opens its window. Open **Settings** to check the active library path.
 
-For later use, double-click `dist/Skill Visualizer.app` in Finder. You can also move the app to Applications. The app contains Node.js. It starts its own local server when you open the window. It stops the server when you quit. After a source update, run `npm run desktop:build` to build a new copy in `dist/`.
+For later use, double-click `dist/Skill Visualizer.app` in Finder. You can also move the app to Applications. The app contains no Node.js. It contains a native launcher and its own Rust server. It starts the server when you open the window and stops it when you quit. After a source update, run `cargo xtask desktop-build` to build a new copy in `dist/`.
 
 | Folder | Contents |
 | --- | --- |
@@ -93,14 +110,14 @@ The app makes no Git commits or pushes. It keeps source files and app data local
 
 ### Try and verify safely
 
-Press Control-C to stop `npm run demo` and remove its temporary home and app data. If port 4318 is busy, run `PORT=4319 npm run demo` and open the matching URL.
+Press Control-C to stop `cargo xtask demo` and remove its temporary home and app data. If port 4318 is busy, run `PORT=4319 cargo xtask demo` and open the matching URL.
 
-Run `npm test` from the checkout. The tests use disposable home and app-data directories and temporary loopback ports. They cover the local HTTP boundary, including host and origin checks and session tokens.
+Run `cargo xtask test` from the checkout. It checks formatting, runs Clippy for the workspace and for both WebAssembly crates, and runs every test suite. `npm test` remains as an alias for the same command. The tests use disposable home and app-data directories and temporary loopback ports. They cover the local HTTP boundary, including host and origin checks and session tokens.
 
 For a manual check with your own fixtures, use a dedicated test home and data directory.
 
 ```sh
-SKILL_VISUALIZER_HOME=/path/to/fixture-home SKILL_VISUALIZER_DATA=/path/to/test-data PORT=4318 npm start
+SKILL_VISUALIZER_HOME=/path/to/fixture-home SKILL_VISUALIZER_DATA=/path/to/test-data PORT=4318 cargo xtask start
 ```
 
 ## Workflows
@@ -156,57 +173,61 @@ The app does not execute skill scripts, start agents, commit project edits, or u
 
 ## Architecture
 
-`createLibrary` owns skill maintenance. HTTP and the browser consume its operations. Its ports are injected objects, not base classes or a dependency injection framework.
+The `sv-app` crate owns skill maintenance. HTTP and the browser consume its operations through the `LibraryApi` trait. Its ports are traits implemented by adapters, not a dependency injection framework.
 
 The diagram shows code dependencies. Adapters implement the ports consumed by the application.
 
 ```mermaid
 flowchart TD
-    Window[macOS window] --> Desktop[desktop/server.js]
+    Window[macOS window] --> Desktop[sv-desktop launcher]
     Desktop --> Server
-    Server[server.js: startup] --> Store[lib/store.js: composition]
-    Server --> HTTP[HTTP adapter]
-    Store --> Library[Application: createLibrary]
-    Store --> Adapters[Filesystem adapters]
-    HTTP --> Contract[Library operations]
-    Library --> Policy[Domain policies]
+    Server[skill-visualizer: startup, composition, HTTP] --> Store[sv_adapters::store: composition]
+    Server --> Web[Embedded sv-web and sv-view assets]
+    Store --> Library[sv-app: Library]
+    Store --> Adapters[sv-adapters: filesystem adapters]
+    Server --> Contract[LibraryApi operations]
+    Library --> Policy[sv-domain: policies]
     Adapters --> Policy
+    Web --> View[sv-view: text rendering]
 ```
 
 | Owner | Responsibility | Limits |
 | --- | --- | --- |
-| `desktop/main.swift`, `desktop/server.js` | Open the macOS window. Start the local server and stop it when the app quits. | Use the same interface and maintenance operations as the browser app. |
-| `server.js`, `lib/store.js` | Read configuration. Create and connect implementations. Start the loopback server. | No maintenance rules or HTTP routing. |
-| `lib/application/library.js` | Authorize maintenance operations. Serialize writes. Check versions. Save history. Commit metadata, projects and archives. | No filesystem, HTTP, environment or adapter imports. |
-| `lib/application/personal-library.js` | Derive and bind reviews for personal library changes. Decide link targets and preserve stable identities. | No filesystem or client process access. |
-| `lib/application/catalog.js` | Coordinate background discovery, revisions and partial results. | In-memory only. Ignore results from superseded generations. |
-| `lib/domain/skills.js` | Parse skill fields. Validate content and metadata. Determine source access. Compare skills. Prepare skill text. | Pure functions. No I/O or mutable shared state. |
-| `lib/adapters/discovery.js` | Scan configured sources. Resolve and group originals. Report inaccessible paths. | Reads files and the supplied state snapshot. Does not mutate sources. |
-| `lib/adapters/workspace.js` | Read and replace source files. Install, copy, retire and restore folders. Resolve project and instruction destinations. | Enforces physical path boundaries, exclusive creation and rollback. Does not own metadata or history rules. |
-| `lib/adapters/local-data.js` | Read and atomically persist app state and revisions. | Does not decide which changes are allowed. |
-| `lib/adapters/personal-library.js`, `lib/adapters/library-transactions.js` | Inspect physical library and client paths, persist the portable manifest, change reviewed folders and links, and recover interrupted operations. | Never execute clients or skill files. |
-| `lib/adapters/http.js` | Route requests. Check host, origin and session token. Serve public assets. Encode errors. | Receives the library. Does not construct it. |
-| `public/app.js` | Coordinate navigation, selection, editing, review, dialogs and focus. | Uses the HTTP API. Source permissions remain enforced on the server. |
-| `public/render-content.js` | Render escaped Markdown and review differences. | Pure text functions. No DOM or network access. |
+| `crates/sv-desktop` | Open the macOS window. Start the bundled server and stop it when the app quits. | Use the same interface and maintenance operations as the browser app. |
+| `crates/skill-visualizer`, `sv_adapters::store` | Read configuration. Create and connect implementations. Start the loopback server. Route HTTP requests, check host, origin and session token, serve the embedded assets and encode errors. | No maintenance rules. The HTTP layer receives the library and does not construct it. |
+| `sv_app::library` | Authorize maintenance operations. Serialize writes. Check versions. Save history. Commit metadata, projects and archives. | No filesystem, network, process or environment access, and no adapter dependencies. |
+| `sv_app::personal` | Derive and bind reviews for personal library changes. Decide link targets and preserve stable identities. | No filesystem or client process access. |
+| `sv_app::catalog` | Coordinate background discovery, revisions and partial results. | In-memory only. Ignore results from superseded generations. |
+| `sv_domain::skills`, `sv_domain::personal_library` | Parse skill fields. Validate content and metadata. Determine source access. Compare skills. Prepare skill text. | Pure functions. No I/O or mutable shared state. |
+| `sv_adapters::discovery` | Scan configured sources. Resolve and group originals. Report inaccessible paths. | Reads files and the supplied state snapshot. Does not mutate sources. |
+| `sv_adapters::workspace` | Read and replace source files. Install, copy, retire and restore folders. Resolve project and instruction destinations. | Enforces physical path boundaries, exclusive creation and rollback. Does not own metadata or history rules. |
+| `sv_adapters::local_data` | Read and atomically persist app state and revisions. | Does not decide which changes are allowed. |
+| `sv_adapters::personal_library`, `sv_adapters::transactions` | Inspect physical library and client paths, persist the portable manifest, change reviewed folders and links, and recover interrupted operations. | Never execute clients or skill files. |
+| `crates/sv-web` | Coordinate navigation, selection, editing, review, dialogs and focus in the browser as WebAssembly. | Uses the HTTP API. Source permissions remain enforced on the server. |
+| `crates/sv-view` | Render escaped Markdown and review differences. Build file hierarchies and rank search results. | Pure text functions. No DOM or network access. |
+| `crates/sv-browser-probe` | Observe DOM state and drive browser checks from a separate Rust/Wasm module. | Only the browser-test build of the isolated demo serves the probe. |
+| `crates/xtask` | Run, test, bundle and package the app. | Build tooling only. It does not ship in the app. |
 
-`filesystem.js` contains shared filesystem primitives. `source-roots.js` defines the supported source locations. They are adapter details.
+The build uses wasm-bindgen’s self-starting ES module output (the `deno` generator uses standard browser APIs). `/app.js` and `/sv_web.js` serve the same generated binding. No Deno runtime is needed. On normal quit, AppKit asks the main page for its current unsaved state through a WebKit reply handler. A missing response requires confirmation.
+
+`sv_adapters::filesystem` contains shared filesystem primitives. `sv_adapters::source_roots` defines the supported source locations. They are adapter details.
 
 The application depends on these ports:
 
-- `discovery.scan(state)` returns skills, instructions, projects, public archive records and warnings.
-- `workspace` reads and replaces discovered files, lists supporting files, installs and archives skill folders, and resolves project and instruction destinations.
-- `localData` loads and saves state, and reads and writes revision lists.
-- `newId()` and `now()` supply revision and archive identifiers and timestamps.
+- `Discovery::scan(state)` returns skills, instructions, projects, public archive records and warnings.
+- `Workspace` reads and replaces discovered files, lists supporting files, installs and archives skill folders, and resolves project and instruction destinations.
+- `LocalData` loads and saves state, and reads and writes revision lists.
+- `new_id` and `now` supply revision and archive identifiers and timestamps.
 
-`installSkill`, `retireSkill` and `restoreSkill` in the legacy workspace accept a commit callback with rollback for handled errors. Configured personal library operations additionally record filesystem steps in a local journal and use the durable device state to distinguish rollback from committed cleanup on restart. The application publishes new state in memory after persistence succeeds. A device-state guard serializes updates across app instances and rejects stale state.
+`install_skill`, `retire_skill` and `restore_skill` in the legacy workspace accept a commit callback with rollback for handled errors. Configured personal library operations additionally record filesystem steps in a local journal and use the durable device state to distinguish rollback from committed cleanup on restart. The application publishes new state in memory after persistence succeeds. A device-state guard serializes updates across app instances and rejects stale state.
 
 Background updates replace the browser list, filters and scan status. They do not reconstruct an open editor or dialog. A failed scan can be retried. Generation checks prevent a scan started before a mutation from publishing stale results. The complete `overview()` contract remains available for callers that need the full scan.
 
 A save checks the current version, persists a revision, and asks the workspace adapter to replace the file. The adapter rechecks the target and version before an atomic rename. A conflict leaves the draft with the browser. A history write failure prevents the source replacement.
 
-Add maintenance rules to the application or domain. Change path handling in the adapters. An alternate source implementation must satisfy the same ports, including path safety and rollback. Keep editor lifecycle and focus coordination in the browser owner. Do not split it into modules that only forward calls.
+Add maintenance rules to the application or domain crates. Change path handling in the adapters. An alternate source implementation must satisfy the same ports, including path safety and rollback. Keep editor lifecycle and focus coordination in `sv-web`. Do not split it into modules that only forward calls.
 
-The existing `error.status` field is retained for compatibility with the API and store consumers. It is a transport-shaped error convention, not a fully independent domain error model. See [API.md](API.md) for the public contract.
+The existing `status` field on `Fail` is retained for compatibility with the API and store consumers. It is a transport-shaped error convention, not a fully independent domain error model. See [API.md](API.md) for the public contract.
 
 ## Publish a Mac release
 
@@ -217,14 +238,20 @@ git tag v1.0.1
 git push origin v1.0.1
 ```
 
-Use a new `vMAJOR.MINOR.PATCH` tag for each release. GitHub Actions uses the tag as the app version. It tests and builds the app on Apple Silicon and Intel. It publishes both ZIPs after both builds pass. The download links above follow the latest release automatically.
+Use a new `vMAJOR.MINOR.PATCH` tag for each release. GitHub Actions uses the tag as the app version and passes it to `cargo xtask package`. Local builds take the version from `version` in the workspace `Cargo.toml`. Keep it in step with the tag you plan to push. It runs `cargo xtask test` and builds the app on Apple Silicon and Intel. It publishes both ZIPs after both builds pass. The download links above follow the latest release automatically.
+
+`cargo xtask desktop-build`, `cargo xtask package` and `cargo xtask ci-package` write to `dist/` in the workspace containing the current directory. To use a different directory, pass `--output DIR`. Relative output paths start at that workspace root, even when the xtask executable or Cargo target directory is shared between copies.
 
 To test both builds before tagging, open **Actions → Release macOS app → Run workflow**. A manual run saves the ZIPs as workflow artifacts. Only a tag push publishes a release.
 
 ## Verification scope
 
-The desktop server test uses a temporary home folder. It checks that the server opens a local port and serves the app page. It also checks that the server exits when its input pipe closes.
+`cargo xtask test` runs `cargo fmt --check`, Clippy with warnings denied for the workspace and for `sv-web` and `sv-browser-probe` on `wasm32-unknown-unknown`, and `cargo test --workspace --locked`. The suite includes regression tests for legacy rollback, file modes, discovery boundaries, and the pinned toolchain. The server tests cover the HTTP boundary and the create/edit/conflict/history/retire/restore workflow over real loopback ports. The CLI tests start the built binary, including `desktop-server`, and check that it exits when its input pipe closes or on SIGTERM and SIGINT. All tests use temporary home folders and app-data directories.
 
-`npm test` covers application rules with in-memory ports, real filesystem adapters with temporary homes, HTTP security, and the create/edit/conflict/history/retire/restore workflow. Failure injection checks rollback when metadata persistence fails. A dependency test prevents application and domain imports from reaching infrastructure. Rendering tests check that user text is escaped.
+The suites cover application rules with in-memory ports, real filesystem adapters with temporary homes, HTTP security, and failure injection that checks rollback when metadata persistence fails. A dependency test in `sv-app` prevents application and domain code from reaching infrastructure. Rendering tests check that user text is escaped. Golden fixtures check that persisted files and JSON hashes match the format of earlier versions.
 
-The suite verifies process-kill recovery at selected move, manifest, link, and commit checkpoints. It does not establish recovery from arbitrary filesystem or power failure. Automated tests do not verify real-browser layout or keyboard focus. Use `npm run demo` for those checks. The suite does not invoke skills in Codex, Claude Code, or Kiro, inspect their loaded instructions, or measure clinical effectiveness.
+The suite verifies process-kill recovery at selected move, manifest, link, and commit checkpoints. It does not establish recovery from arbitrary filesystem or power failure.
+
+`cargo xtask test` does not run a browser. Browser layout and WKWebView checks are separate commands: `cargo xtask browser-test` and `cargo xtask webkit-smoke`. Run them, or `cargo xtask demo`, to check layout and keyboard focus. Release builds also run `cargo xtask package`, which verifies the bundle signature, architecture, minimum macOS version and contents.
+
+The suite does not invoke skills in Codex, Claude Code, or Kiro, inspect their loaded instructions, or measure clinical effectiveness. The WKWebView smoke checks the quit bridge with a clean page, a changed form and a restored form. It also asks AppKit to quit the clean bundle and checks that its server exits. It does not press the native discard or cancel buttons. The Intel runtime, native alerts and external links still need manual verification. The release workflow runs only on GitHub Actions.

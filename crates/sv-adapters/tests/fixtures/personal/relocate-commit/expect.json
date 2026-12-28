@@ -1,0 +1,88 @@
+{
+  "scenario": "relocate-commit",
+  "phase": "commit",
+  "stepKinds": [
+    "mkdir",
+    "mkdir",
+    "move",
+    "manifest",
+    "unlink",
+    "unlink",
+    "link"
+  ],
+  "lock": true,
+  "committed": true,
+  "recovery": null,
+  "root": "{{HOME}}/moved",
+  "home": [
+    {
+      "path": "{{HOME}}/.claude",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/.claude/skills",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/.claude/skills/crash-test",
+      "type": "link",
+      "mode": 493,
+      "target": "{{HOME}}/moved/skills/crash-test"
+    },
+    {
+      "path": "{{HOME}}/dotfiles",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/moved",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/moved/.skill-library.json",
+      "type": "file",
+      "mode": 384,
+      "content": "{\n  \"version\": 1,\n  \"id\": \"b8f8e670-52ae-4c44-8cf6-a32c34be2545\",\n  \"skills\": [\n    {\n      \"id\": \"e71d2409-95dc-4bb2-a6cb-86a92a212ac1\",\n      \"path\": \"skills/crash-test\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    }\n  ]\n}\n"
+    },
+    {
+      "path": "{{HOME}}/moved/skills",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/moved/skills/crash-test",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/moved/skills/crash-test/SKILL.md",
+      "type": "file",
+      "mode": 384,
+      "content": "---\nname: crash-test\ndescription: \"Review changes.\"\n---\n\nRead the complete diff.\n"
+    }
+  ],
+  "data": [
+    {
+      "path": "{{DATA}}/state.json",
+      "type": "file"
+    }
+  ]
+}

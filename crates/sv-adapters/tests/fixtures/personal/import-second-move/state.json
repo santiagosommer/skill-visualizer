@@ -1,0 +1,23 @@
+{
+  "projects": [],
+  "metadata": {},
+  "archives": [],
+  "personalLibrary": {
+    "active": {
+      "id": "ec829da8-8992-47ac-b7c9-47dfe7fa0e6d",
+      "root": "{{HOME}}/dotfiles/work/agents",
+      "identity": {
+        "$entry": "{{HOME}}/dotfiles/work/agents"
+      }
+    },
+    "clients": {},
+    "libraries": {
+      "ec829da8-8992-47ac-b7c9-47dfe7fa0e6d": {
+        "root": "{{HOME}}/dotfiles/work/agents",
+        "links": {}
+      }
+    },
+    "adoptedIds": {}
+  },
+  "libraryOperation": "f2202066-59a9-47cd-8dcd-f69f269e530c"
+}

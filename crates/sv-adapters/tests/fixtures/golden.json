@@ -1,0 +1,1166 @@
+{
+  "vectors": [
+    {
+      "input": "/fixed/home/.agents/skills/alpha/SKILL.md",
+      "identifier": "27b976323142047a2e78f249"
+    },
+    {
+      "input": "original\u00000\u0000/fixed/home/x/SKILL.md",
+      "identifier": "dbf9378ac2006f432e96d4ef"
+    },
+    {
+      "input": "id-a\u0000SKILL.md",
+      "identifier": "422118a7f74ca32d12a7db6f"
+    },
+    {
+      "input": "Revisión ünï  \"quoted\" 🚀",
+      "identifier": "ba41b5c1154f2fd7c8ff5056"
+    }
+  ],
+  "initialFiles": {
+    ".agents/skills/gamma/SKILL.md": "---\nname: 'gamma''s skill'\ndescription: >-\n  Folded line one\n  and two — Ünïcode ☃ 🚀\n\n  new para\n---\n\n# Gamma\nCafé résumé naïve. Tokens: review testing quality.\n",
+    ".agents/skills/crlf/SKILL.md": "---\r\nname: crlf-skill\r\ndescription: |\r\n  line one\r\n  line two\r\n---\r\n\r\n# Crlf\r\nBody\r\n",
+    ".agents/skills/bom/SKILL.md": "﻿---\nname: bom-skill\ndescription: \"JSON \\\"quoted\\\" \\u00e9 \\ud83d\\ude80\"\n---\n\nBom body\n",
+    ".agents/skills/alpha-twin/SKILL.md": "---\nname: alpha\ndescription: Another alpha\n---\n\n# Alpha twin\nReview the quality of tests and testing carefully.\n",
+    ".agents/skills/nofront/SKILL.md": "No front matter here, just words about testing and quality review.\n",
+    ".codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md": "---\nname: plugin-review\ndescription: \"JSON \\\"quoted\\\" \\u00e9\"\n---\n\n# Plugin\nReview plugin things.\n",
+    ".codex/plugins/cache/provider/pkg/1/commands/run.md": "# Run\n",
+    "proj/.claude/skills/proj-skill/SKILL.md": "---\nname: proj-skill\ndescription: Project skill\n---\n\n# Proj\n",
+    "proj/AGENTS.md": "# Project\nSee @docs/guide.md and\n@other.md plus (@inline.md) and `@code.md`\n",
+    "proj/sub/CLAUDE.md": "# Sub\n",
+    ".codex/AGENTS.md": "# Global\nSee @notes/global.md and @other.md\n"
+  },
+  "steps": [
+    {
+      "op": "call",
+      "method": "createSkill",
+      "args": [
+        {
+          "name": "alpha",
+          "description": "Revisión ünï  \"quoted\" \\ back 🚀",
+          "body": "# Alpha\nReview the quality of tests and testing.\n"
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "createSkill",
+      "args": [
+        {
+          "name": "beta",
+          "description": "  Beta skill  ",
+          "body": "  Beta body\n\n",
+          "target": "codex"
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "createSkill",
+      "args": [
+        {
+          "name": "alpha",
+          "description": "dup",
+          "body": "dup"
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "createSkill",
+      "args": [
+        {
+          "name": "Bad Name",
+          "description": "x",
+          "body": "y"
+        }
+      ]
+    },
+    {
+      "op": "write",
+      "path": ".agents/skills/alpha/references/notes.md",
+      "content": "Notes\n"
+    },
+    {
+      "op": "call",
+      "method": "addProject",
+      "args": [
+        {
+          "path": "{HOME}/proj"
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "addProject",
+      "args": [
+        {
+          "path": "~/proj"
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "metadata",
+      "args": [
+        {
+          "id": "{ID:.agents/skills/alpha/SKILL.md}",
+          "category": "Eng",
+          "tags": [
+            " a ",
+            "a",
+            "b"
+          ],
+          "favorite": true
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "metadata",
+      "args": [
+        {
+          "id": "{ID:.agents/skills/alpha/SKILL.md}",
+          "category": 5
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "readFile",
+      "args": [
+        "{ID:.agents/skills/alpha/SKILL.md}",
+        "SKILL.md"
+      ]
+    },
+    {
+      "op": "call",
+      "method": "saveFile",
+      "args": [
+        {
+          "id": "{ID:.agents/skills/alpha/SKILL.md}",
+          "file": "SKILL.md",
+          "content": {
+            "$concat": [
+              {
+                "$result": [
+                  9,
+                  "content"
+                ]
+              },
+              "\nSecond line\n"
+            ]
+          },
+          "version": {
+            "$result": [
+              9,
+              "version"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "saveFile",
+      "args": [
+        {
+          "id": "{ID:.agents/skills/alpha/SKILL.md}",
+          "file": "SKILL.md",
+          "content": "stale",
+          "version": {
+            "$result": [
+              9,
+              "version"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "saveFile",
+      "args": [
+        {
+          "id": "{ID:.agents/skills/alpha/SKILL.md}",
+          "file": "SKILL.md",
+          "content": "Third   content",
+          "version": {
+            "$result": [
+              10,
+              "version"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "history",
+      "args": [
+        "{ID:.agents/skills/alpha/SKILL.md}",
+        "SKILL.md"
+      ]
+    },
+    {
+      "op": "call",
+      "method": "restoreFile",
+      "args": [
+        {
+          "id": "{ID:.agents/skills/alpha/SKILL.md}",
+          "file": "SKILL.md",
+          "revision": "id-1",
+          "version": {
+            "$result": [
+              12,
+              "version"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "copySkill",
+      "args": [
+        {
+          "id": "{ID:.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md}",
+          "name": "plugin-copy",
+          "target": "shared"
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "retireSkill",
+      "args": [
+        {
+          "id": "{ID:.codex/skills/beta/SKILL.md}"
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "detail",
+      "args": [
+        "{ID:.agents/skills/alpha/SKILL.md}"
+      ]
+    },
+    {
+      "op": "call",
+      "method": "pluginFiles",
+      "args": [
+        "{ID:.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md}"
+      ]
+    },
+    {
+      "op": "call",
+      "method": "readPluginFile",
+      "args": [
+        "{ID:.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md}",
+        "commands/run.md"
+      ]
+    },
+    {
+      "op": "call",
+      "method": "createInstruction",
+      "args": [
+        {
+          "scope": "global",
+          "client": "codex",
+          "content": "dup"
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "createInstruction",
+      "args": [
+        {
+          "scope": "project",
+          "client": "codex",
+          "projectId": "{ID:proj}",
+          "directory": "sub",
+          "content": "# Sub agents\n"
+        }
+      ]
+    },
+    {
+      "op": "call",
+      "method": "detail",
+      "args": [
+        "{ID:.agents/skills/gamma/SKILL.md}"
+      ]
+    },
+    {
+      "op": "call",
+      "method": "overview",
+      "args": []
+    }
+  ],
+  "results": [
+    {
+      "ok": {
+        "id": "{ID:.agents/skills/alpha/SKILL.md}"
+      }
+    },
+    {
+      "ok": {
+        "id": "{ID:.codex/skills/beta/SKILL.md}"
+      }
+    },
+    {
+      "error": {
+        "message": "A skill or link with that name already exists at the destination.",
+        "status": 409
+      }
+    },
+    {
+      "error": {
+        "message": "Use a name of up to 64 characters with lowercase letters, numbers, and hyphens.",
+        "status": 400
+      }
+    },
+    {
+      "ok": null
+    },
+    {
+      "ok": {
+        "id": "{ID:proj}",
+        "name": "proj",
+        "path": "{HOME}/proj"
+      }
+    },
+    {
+      "ok": {
+        "id": "{ID:proj}",
+        "name": "proj",
+        "path": "{HOME}/proj"
+      }
+    },
+    {
+      "ok": {
+        "ok": true
+      }
+    },
+    {
+      "error": {
+        "message": "Invalid category.",
+        "status": 400
+      }
+    },
+    {
+      "ok": {
+        "content": "---\nname: alpha\ndescription: \"Revisión ünï  \\\"quoted\\\" \\\\ back 🚀\"\n---\n\n# Alpha\nReview the quality of tests and testing.\n",
+        "version": "fc75cf487e891b8aff4a9b0e8fd7a6c5683940235351ff83b92cafea74417f9d",
+        "path": "{HOME}/.agents/skills/alpha/SKILL.md"
+      }
+    },
+    {
+      "ok": {
+        "content": "---\nname: alpha\ndescription: \"Revisión ünï  \\\"quoted\\\" \\\\ back 🚀\"\n---\n\n# Alpha\nReview the quality of tests and testing.\n\nSecond line\n",
+        "version": "d63d55b090605e8fea69de36ab6a418c19b0a16c2a76cc35c6ba74b7b660165e",
+        "path": "{HOME}/.agents/skills/alpha/SKILL.md"
+      }
+    },
+    {
+      "error": {
+        "message": "The file changed outside this window. Review the current version before saving.",
+        "status": 409,
+        "code": "CONFLICT",
+        "current": {
+          "content": "---\nname: alpha\ndescription: \"Revisión ünï  \\\"quoted\\\" \\\\ back 🚀\"\n---\n\n# Alpha\nReview the quality of tests and testing.\n\nSecond line\n",
+          "version": "d63d55b090605e8fea69de36ab6a418c19b0a16c2a76cc35c6ba74b7b660165e",
+          "path": "{HOME}/.agents/skills/alpha/SKILL.md"
+        }
+      }
+    },
+    {
+      "ok": {
+        "content": "Third   content",
+        "version": "59b2b019eb26f82fcc3958e1ab9ff6ab27d8bb872792e3019abce6cedad10173",
+        "path": "{HOME}/.agents/skills/alpha/SKILL.md"
+      }
+    },
+    {
+      "ok": {
+        "revisions": [
+          {
+            "id": "id-2",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "content": "---\nname: alpha\ndescription: \"Revisión ünï  \\\"quoted\\\" \\\\ back 🚀\"\n---\n\n# Alpha\nReview the quality of tests and testing.\n\nSecond line\n"
+          },
+          {
+            "id": "id-1",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "content": "---\nname: alpha\ndescription: \"Revisión ünï  \\\"quoted\\\" \\\\ back 🚀\"\n---\n\n# Alpha\nReview the quality of tests and testing.\n"
+          }
+        ]
+      }
+    },
+    {
+      "ok": {
+        "content": "---\nname: alpha\ndescription: \"Revisión ünï  \\\"quoted\\\" \\\\ back 🚀\"\n---\n\n# Alpha\nReview the quality of tests and testing.\n",
+        "version": "fc75cf487e891b8aff4a9b0e8fd7a6c5683940235351ff83b92cafea74417f9d",
+        "path": "{HOME}/.agents/skills/alpha/SKILL.md"
+      }
+    },
+    {
+      "ok": {
+        "id": "{ID:.agents/skills/plugin-copy/SKILL.md}"
+      }
+    },
+    {
+      "ok": {
+        "id": "id-4"
+      }
+    },
+    {
+      "ok": {
+        "item": {
+          "appProvided": false,
+          "id": "{ID:.agents/skills/alpha/SKILL.md}",
+          "name": "alpha",
+          "path": "{HOME}/.agents/skills/alpha/SKILL.md",
+          "source": "Shared",
+          "scope": "personal",
+          "projectIds": [],
+          "writable": true,
+          "locations": [
+            "{HOME}/.agents/skills/alpha/SKILL.md",
+            "{HOME}/.claude/skills/alpha/SKILL.md"
+          ],
+          "discoveredAt": [
+            {
+              "path": "{HOME}/.agents/skills/alpha/SKILL.md",
+              "scope": "personal"
+            },
+            {
+              "path": "{HOME}/.claude/skills/alpha/SKILL.md",
+              "scope": "personal"
+            }
+          ],
+          "kind": "skill",
+          "description": "",
+          "content": "---\nname: alpha\ndescription: \"Revisión ünï  \\\"quoted\\\" \\\\ back 🚀\"\n---\n\n# Alpha\nReview the quality of tests and testing.\n",
+          "hash": "fc75cf487e891b8aff4a9b0e8fd7a6c5683940235351ff83b92cafea74417f9d",
+          "category": "Eng",
+          "tags": [
+            "a",
+            "b"
+          ],
+          "favorite": true
+        },
+        "files": [
+          {
+            "path": "SKILL.md",
+            "size": 128
+          },
+          {
+            "path": "references/notes.md",
+            "size": 6
+          }
+        ],
+        "similarities": [
+          {
+            "id": "{ID:.agents/skills/alpha-twin/SKILL.md}",
+            "name": "alpha",
+            "reason": "Same name, different content.",
+            "score": 0.7
+          },
+          {
+            "id": "{ID:.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md}",
+            "name": "plugin-review",
+            "reason": "Matching words in the name, description, and instructions.",
+            "score": 0.23529411764705882
+          },
+          {
+            "id": "{ID:.agents/skills/gamma/SKILL.md}",
+            "name": "gamma's skill",
+            "reason": "Matching words in the name, description, and instructions.",
+            "score": 0.23076923076923078
+          },
+          {
+            "id": "{ID:.agents/skills/plugin-copy/SKILL.md}",
+            "name": "plugin-copy",
+            "reason": "Matching words in the name, description, and instructions.",
+            "score": 0.2222222222222222
+          },
+          {
+            "id": "{ID:.agents/skills/nofront/SKILL.md}",
+            "name": "nofront",
+            "reason": "Matching words in the name, description, and instructions.",
+            "score": 0.2
+          }
+        ]
+      }
+    },
+    {
+      "ok": {
+        "plugin": {
+          "id": "{ID:.codex/plugins/cache/provider/pkg/1}",
+          "provider": "provider",
+          "appProvided": false,
+          "name": "pkg",
+          "version": "1",
+          "client": "Codex",
+          "path": "{HOME}/.codex/plugins/cache/provider/pkg/1"
+        },
+        "files": [
+          {
+            "path": "commands/run.md",
+            "size": 6
+          },
+          {
+            "path": "skills/plugin-review/SKILL.md",
+            "size": 98
+          }
+        ]
+      }
+    },
+    {
+      "ok": {
+        "content": "# Run\n",
+        "path": "{HOME}/.codex/plugins/cache/provider/pkg/1/commands/run.md"
+      }
+    },
+    {
+      "error": {
+        "message": "An instruction file already exists at that location.",
+        "status": 409
+      }
+    },
+    {
+      "ok": {
+        "id": "{ID:proj/sub/AGENTS.md}"
+      }
+    },
+    {
+      "ok": {
+        "item": {
+          "appProvided": false,
+          "id": "{ID:.agents/skills/gamma/SKILL.md}",
+          "name": "gamma's skill",
+          "path": "{HOME}/.agents/skills/gamma/SKILL.md",
+          "source": "Shared",
+          "scope": "personal",
+          "projectIds": [],
+          "writable": true,
+          "locations": [
+            "{HOME}/.agents/skills/gamma/SKILL.md"
+          ],
+          "discoveredAt": [
+            {
+              "path": "{HOME}/.agents/skills/gamma/SKILL.md",
+              "scope": "personal"
+            }
+          ],
+          "kind": "skill",
+          "description": "Folded line one and two — Ünïcode ☃ 🚀  new para",
+          "content": "---\nname: 'gamma''s skill'\ndescription: >-\n  Folded line one\n  and two — Ünïcode ☃ 🚀\n\n  new para\n---\n\n# Gamma\nCafé résumé naïve. Tokens: review testing quality.\n",
+          "hash": "733854fad232641bae9403a0f8a58ae8dfcf5a99ae5b52665ea8eb0d498bdd5b",
+          "category": "",
+          "tags": [],
+          "favorite": false
+        },
+        "files": [
+          {
+            "path": "SKILL.md",
+            "size": 174
+          }
+        ],
+        "similarities": [
+          {
+            "id": "{ID:.agents/skills/crlf/SKILL.md}",
+            "name": "crlf-skill",
+            "reason": "Matching words in the name, description, and instructions.",
+            "score": 0.2857142857142857
+          },
+          {
+            "id": "{ID:.agents/skills/alpha-twin/SKILL.md}",
+            "name": "alpha",
+            "reason": "Matching words in the name, description, and instructions.",
+            "score": 0.24
+          },
+          {
+            "id": "{ID:.agents/skills/alpha/SKILL.md}",
+            "name": "alpha",
+            "reason": "Matching words in the name, description, and instructions.",
+            "score": 0.23076923076923078
+          }
+        ]
+      }
+    },
+    {
+      "ok": {
+        "skills": [
+          {
+            "appProvided": false,
+            "id": "{ID:.agents/skills/alpha-twin/SKILL.md}",
+            "name": "alpha",
+            "path": "{HOME}/.agents/skills/alpha-twin/SKILL.md",
+            "source": "Shared",
+            "scope": "personal",
+            "projectIds": [],
+            "writable": true,
+            "locations": [
+              "{HOME}/.agents/skills/alpha-twin/SKILL.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/.agents/skills/alpha-twin/SKILL.md",
+                "scope": "personal"
+              }
+            ],
+            "kind": "skill",
+            "description": "Another alpha",
+            "content": "---\nname: alpha\ndescription: Another alpha\n---\n\n# Alpha twin\nReview the quality of tests and testing carefully.\n",
+            "hash": "4675ae64f53b5a2b8a92f46e9e0b3548458ddcfd1e2732bf9510eca1e78d5b5c",
+            "category": "",
+            "tags": [],
+            "favorite": false
+          },
+          {
+            "appProvided": false,
+            "id": "{ID:.agents/skills/alpha/SKILL.md}",
+            "name": "alpha",
+            "path": "{HOME}/.agents/skills/alpha/SKILL.md",
+            "source": "Shared",
+            "scope": "personal",
+            "projectIds": [],
+            "writable": true,
+            "locations": [
+              "{HOME}/.agents/skills/alpha/SKILL.md",
+              "{HOME}/.claude/skills/alpha/SKILL.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/.agents/skills/alpha/SKILL.md",
+                "scope": "personal"
+              },
+              {
+                "path": "{HOME}/.claude/skills/alpha/SKILL.md",
+                "scope": "personal"
+              }
+            ],
+            "kind": "skill",
+            "description": "",
+            "content": "---\nname: alpha\ndescription: \"Revisión ünï  \\\"quoted\\\" \\\\ back 🚀\"\n---\n\n# Alpha\nReview the quality of tests and testing.\n",
+            "hash": "fc75cf487e891b8aff4a9b0e8fd7a6c5683940235351ff83b92cafea74417f9d",
+            "category": "Eng",
+            "tags": [
+              "a",
+              "b"
+            ],
+            "favorite": true
+          },
+          {
+            "appProvided": false,
+            "id": "{ID:.agents/skills/bom/SKILL.md}",
+            "name": "bom-skill",
+            "path": "{HOME}/.agents/skills/bom/SKILL.md",
+            "source": "Shared",
+            "scope": "personal",
+            "projectIds": [],
+            "writable": true,
+            "locations": [
+              "{HOME}/.agents/skills/bom/SKILL.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/.agents/skills/bom/SKILL.md",
+                "scope": "personal"
+              }
+            ],
+            "kind": "skill",
+            "description": "JSON \"quoted\" é 🚀",
+            "content": "---\nname: bom-skill\ndescription: \"JSON \\\"quoted\\\" \\u00e9 \\ud83d\\ude80\"\n---\n\nBom body\n",
+            "hash": "742dc48c5af7cdde4d33ce6250f4ff2f9ca02da733e7c913ca154f8bcb81ff86",
+            "category": "",
+            "tags": [],
+            "favorite": false
+          },
+          {
+            "appProvided": false,
+            "id": "{ID:.agents/skills/crlf/SKILL.md}",
+            "name": "crlf-skill",
+            "path": "{HOME}/.agents/skills/crlf/SKILL.md",
+            "source": "Shared",
+            "scope": "personal",
+            "projectIds": [],
+            "writable": true,
+            "locations": [
+              "{HOME}/.agents/skills/crlf/SKILL.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/.agents/skills/crlf/SKILL.md",
+                "scope": "personal"
+              }
+            ],
+            "kind": "skill",
+            "description": "line one\nline two",
+            "content": "---\r\nname: crlf-skill\r\ndescription: |\r\n  line one\r\n  line two\r\n---\r\n\r\n# Crlf\r\nBody\r\n",
+            "hash": "289d7b5c51005c1257bd25e67169d839a96e69199288eefa4308da8d2764e410",
+            "category": "",
+            "tags": [],
+            "favorite": false
+          },
+          {
+            "appProvided": false,
+            "id": "{ID:.agents/skills/gamma/SKILL.md}",
+            "name": "gamma's skill",
+            "path": "{HOME}/.agents/skills/gamma/SKILL.md",
+            "source": "Shared",
+            "scope": "personal",
+            "projectIds": [],
+            "writable": true,
+            "locations": [
+              "{HOME}/.agents/skills/gamma/SKILL.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/.agents/skills/gamma/SKILL.md",
+                "scope": "personal"
+              }
+            ],
+            "kind": "skill",
+            "description": "Folded line one and two — Ünïcode ☃ 🚀  new para",
+            "content": "---\nname: 'gamma''s skill'\ndescription: >-\n  Folded line one\n  and two — Ünïcode ☃ 🚀\n\n  new para\n---\n\n# Gamma\nCafé résumé naïve. Tokens: review testing quality.\n",
+            "hash": "733854fad232641bae9403a0f8a58ae8dfcf5a99ae5b52665ea8eb0d498bdd5b",
+            "category": "",
+            "tags": [],
+            "favorite": false
+          },
+          {
+            "appProvided": false,
+            "id": "{ID:.agents/skills/nofront/SKILL.md}",
+            "name": "nofront",
+            "path": "{HOME}/.agents/skills/nofront/SKILL.md",
+            "source": "Shared",
+            "scope": "personal",
+            "projectIds": [],
+            "writable": true,
+            "locations": [
+              "{HOME}/.agents/skills/nofront/SKILL.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/.agents/skills/nofront/SKILL.md",
+                "scope": "personal"
+              }
+            ],
+            "kind": "skill",
+            "description": "",
+            "content": "No front matter here, just words about testing and quality review.\n",
+            "hash": "9e8beb27369f7c5a730fbc573db6fefde46c7e5a7aadaf4ce6f66eb98232a681",
+            "category": "",
+            "tags": [],
+            "favorite": false
+          },
+          {
+            "appProvided": false,
+            "id": "{ID:.agents/skills/plugin-copy/SKILL.md}",
+            "name": "plugin-copy",
+            "path": "{HOME}/.agents/skills/plugin-copy/SKILL.md",
+            "source": "Shared",
+            "scope": "personal",
+            "projectIds": [],
+            "writable": true,
+            "locations": [
+              "{HOME}/.agents/skills/plugin-copy/SKILL.md",
+              "{HOME}/.claude/skills/plugin-copy/SKILL.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/.agents/skills/plugin-copy/SKILL.md",
+                "scope": "personal"
+              },
+              {
+                "path": "{HOME}/.claude/skills/plugin-copy/SKILL.md",
+                "scope": "personal"
+              }
+            ],
+            "kind": "skill",
+            "description": "JSON \"quoted\" é",
+            "content": "---\nname: plugin-copy\ndescription: \"JSON \\\"quoted\\\" \\u00e9\"\n---\n\n# Plugin\nReview plugin things.\n",
+            "hash": "f8df9d624678382e109e65e69ccececd7553aa28f8efb7fb20ef0b396b93240f",
+            "category": "",
+            "tags": [],
+            "favorite": false,
+            "copiedFrom": {
+              "name": "plugin-review",
+              "path": "{HOME}/.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md",
+              "source": "Codex plugin · cache",
+              "copiedAt": "2026-01-01T00:00:00.000Z"
+            }
+          },
+          {
+            "plugin": {
+              "id": "{ID:.codex/plugins/cache/provider/pkg/1}",
+              "provider": "provider",
+              "appProvided": false,
+              "name": "pkg",
+              "version": "1",
+              "client": "Codex",
+              "path": "{HOME}/.codex/plugins/cache/provider/pkg/1"
+            },
+            "appProvided": false,
+            "id": "{ID:.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md}",
+            "name": "plugin-review",
+            "path": "{HOME}/.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md",
+            "source": "Codex plugin · cache",
+            "scope": "plugin",
+            "projectIds": [],
+            "writable": false,
+            "locations": [
+              "{HOME}/.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md",
+                "scope": "plugin"
+              }
+            ],
+            "kind": "skill",
+            "description": "JSON \"quoted\" é",
+            "content": "---\nname: plugin-review\ndescription: \"JSON \\\"quoted\\\" \\u00e9\"\n---\n\n# Plugin\nReview plugin things.\n",
+            "hash": "f067f1e70efe959bf840919efdddb93f289445dd4e802bc1bb424d83378f0e9e",
+            "category": "",
+            "tags": [],
+            "favorite": false
+          },
+          {
+            "appProvided": false,
+            "id": "{ID:proj/.claude/skills/proj-skill/SKILL.md}",
+            "name": "proj-skill",
+            "path": "{HOME}/proj/.claude/skills/proj-skill/SKILL.md",
+            "source": "proj",
+            "scope": "project",
+            "projectId": "{ID:proj}",
+            "projectIds": [
+              "{ID:proj}"
+            ],
+            "writable": true,
+            "locations": [
+              "{HOME}/proj/.claude/skills/proj-skill/SKILL.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/proj/.claude/skills/proj-skill/SKILL.md",
+                "scope": "project",
+                "projectId": "{ID:proj}"
+              }
+            ],
+            "kind": "skill",
+            "description": "Project skill",
+            "content": "---\nname: proj-skill\ndescription: Project skill\n---\n\n# Proj\n",
+            "hash": "f0aa700347f5e0e631f850536dc8fc57039f3163a728a87d33eb37e94401d972",
+            "category": "",
+            "tags": [],
+            "favorite": false
+          }
+        ],
+        "instructions": [
+          {
+            "appProvided": false,
+            "id": "{ID:.codex/AGENTS.md}",
+            "name": "AGENTS.md",
+            "path": "{HOME}/.codex/AGENTS.md",
+            "source": "Global",
+            "scope": "global",
+            "projectIds": [],
+            "writable": true,
+            "locations": [
+              "{HOME}/.codex/AGENTS.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/.codex/AGENTS.md",
+                "scope": "global"
+              }
+            ],
+            "kind": "instruction",
+            "client": "codex",
+            "imports": [
+              "notes/global.md",
+              "other.md"
+            ]
+          },
+          {
+            "appProvided": false,
+            "id": "{ID:proj/AGENTS.md}",
+            "name": "AGENTS.md",
+            "path": "{HOME}/proj/AGENTS.md",
+            "source": "proj",
+            "scope": "project",
+            "projectId": "{ID:proj}",
+            "projectIds": [
+              "{ID:proj}"
+            ],
+            "writable": true,
+            "locations": [
+              "{HOME}/proj/AGENTS.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/proj/AGENTS.md",
+                "scope": "project",
+                "projectId": "{ID:proj}"
+              }
+            ],
+            "kind": "instruction",
+            "client": "codex",
+            "imports": [
+              "docs/guide.md",
+              "other.md"
+            ]
+          },
+          {
+            "appProvided": false,
+            "id": "{ID:proj/sub/AGENTS.md}",
+            "name": "AGENTS.md",
+            "path": "{HOME}/proj/sub/AGENTS.md",
+            "source": "proj",
+            "scope": "project",
+            "projectId": "{ID:proj}",
+            "projectIds": [
+              "{ID:proj}"
+            ],
+            "writable": true,
+            "locations": [
+              "{HOME}/proj/sub/AGENTS.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/proj/sub/AGENTS.md",
+                "scope": "project",
+                "projectId": "{ID:proj}"
+              }
+            ],
+            "kind": "instruction",
+            "client": "codex",
+            "imports": []
+          },
+          {
+            "appProvided": false,
+            "id": "{ID:proj/sub/CLAUDE.md}",
+            "name": "CLAUDE.md",
+            "path": "{HOME}/proj/sub/CLAUDE.md",
+            "source": "proj",
+            "scope": "project",
+            "projectId": "{ID:proj}",
+            "projectIds": [
+              "{ID:proj}"
+            ],
+            "writable": true,
+            "locations": [
+              "{HOME}/proj/sub/CLAUDE.md"
+            ],
+            "discoveredAt": [
+              {
+                "path": "{HOME}/proj/sub/CLAUDE.md",
+                "scope": "project",
+                "projectId": "{ID:proj}"
+              }
+            ],
+            "kind": "instruction",
+            "client": "claude",
+            "imports": []
+          }
+        ],
+        "projects": [
+          {
+            "id": "{ID:proj}",
+            "name": "proj",
+            "path": "{HOME}/proj"
+          }
+        ],
+        "archives": [
+          {
+            "id": "id-4",
+            "skillId": "{ID:.codex/skills/beta/SKILL.md}",
+            "name": "beta",
+            "originalPath": "{HOME}/.codex/skills/beta",
+            "originalParent": "{HOME}/.codex/skills",
+            "retiredAt": "2026-01-01T00:00:00.000Z",
+            "locations": [
+              "{HOME}/.codex/skills/beta/SKILL.md"
+            ]
+          }
+        ],
+        "warnings": []
+      }
+    }
+  ],
+  "finalTree": {
+    "home:.agents": {
+      "dir": true
+    },
+    "home:.agents/skills": {
+      "dir": true
+    },
+    "home:.agents/skills/alpha": {
+      "dir": true
+    },
+    "home:.agents/skills/alpha/SKILL.md": {
+      "text": "---\nname: alpha\ndescription: \"Revisión ünï  \\\"quoted\\\" \\\\ back 🚀\"\n---\n\n# Alpha\nReview the quality of tests and testing.\n",
+      "mode": 384
+    },
+    "home:.agents/skills/alpha/references": {
+      "dir": true
+    },
+    "home:.agents/skills/alpha/references/notes.md": {
+      "text": "Notes\n",
+      "mode": 420
+    },
+    "home:.agents/skills/alpha-twin": {
+      "dir": true
+    },
+    "home:.agents/skills/alpha-twin/SKILL.md": {
+      "text": "---\nname: alpha\ndescription: Another alpha\n---\n\n# Alpha twin\nReview the quality of tests and testing carefully.\n",
+      "mode": 420
+    },
+    "home:.agents/skills/bom": {
+      "dir": true
+    },
+    "home:.agents/skills/bom/SKILL.md": {
+      "text": "﻿---\nname: bom-skill\ndescription: \"JSON \\\"quoted\\\" \\u00e9 \\ud83d\\ude80\"\n---\n\nBom body\n",
+      "mode": 420
+    },
+    "home:.agents/skills/crlf": {
+      "dir": true
+    },
+    "home:.agents/skills/crlf/SKILL.md": {
+      "text": "---\r\nname: crlf-skill\r\ndescription: |\r\n  line one\r\n  line two\r\n---\r\n\r\n# Crlf\r\nBody\r\n",
+      "mode": 420
+    },
+    "home:.agents/skills/gamma": {
+      "dir": true
+    },
+    "home:.agents/skills/gamma/SKILL.md": {
+      "text": "---\nname: 'gamma''s skill'\ndescription: >-\n  Folded line one\n  and two — Ünïcode ☃ 🚀\n\n  new para\n---\n\n# Gamma\nCafé résumé naïve. Tokens: review testing quality.\n",
+      "mode": 420
+    },
+    "home:.agents/skills/nofront": {
+      "dir": true
+    },
+    "home:.agents/skills/nofront/SKILL.md": {
+      "text": "No front matter here, just words about testing and quality review.\n",
+      "mode": 420
+    },
+    "home:.agents/skills/plugin-copy": {
+      "dir": true
+    },
+    "home:.agents/skills/plugin-copy/SKILL.md": {
+      "text": "---\nname: plugin-copy\ndescription: \"JSON \\\"quoted\\\" \\u00e9\"\n---\n\n# Plugin\nReview plugin things.\n",
+      "mode": 420
+    },
+    "home:.claude": {
+      "dir": true
+    },
+    "home:.claude/skills": {
+      "dir": true
+    },
+    "home:.claude/skills/alpha": {
+      "link": "{HOME}/.agents/skills/alpha"
+    },
+    "home:.claude/skills/plugin-copy": {
+      "link": "{HOME}/.agents/skills/plugin-copy"
+    },
+    "home:.codex": {
+      "dir": true
+    },
+    "home:.codex/AGENTS.md": {
+      "text": "# Global\nSee @notes/global.md and @other.md\n",
+      "mode": 420
+    },
+    "home:.codex/plugins": {
+      "dir": true
+    },
+    "home:.codex/plugins/cache": {
+      "dir": true
+    },
+    "home:.codex/plugins/cache/provider": {
+      "dir": true
+    },
+    "home:.codex/plugins/cache/provider/pkg": {
+      "dir": true
+    },
+    "home:.codex/plugins/cache/provider/pkg/1": {
+      "dir": true
+    },
+    "home:.codex/plugins/cache/provider/pkg/1/commands": {
+      "dir": true
+    },
+    "home:.codex/plugins/cache/provider/pkg/1/commands/run.md": {
+      "text": "# Run\n",
+      "mode": 420
+    },
+    "home:.codex/plugins/cache/provider/pkg/1/skills": {
+      "dir": true
+    },
+    "home:.codex/plugins/cache/provider/pkg/1/skills/plugin-review": {
+      "dir": true
+    },
+    "home:.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md": {
+      "text": "---\nname: plugin-review\ndescription: \"JSON \\\"quoted\\\" \\u00e9\"\n---\n\n# Plugin\nReview plugin things.\n",
+      "mode": 420
+    },
+    "home:.codex/skills": {
+      "dir": true
+    },
+    "home:proj": {
+      "dir": true
+    },
+    "home:proj/.claude": {
+      "dir": true
+    },
+    "home:proj/.claude/skills": {
+      "dir": true
+    },
+    "home:proj/.claude/skills/proj-skill": {
+      "dir": true
+    },
+    "home:proj/.claude/skills/proj-skill/SKILL.md": {
+      "text": "---\nname: proj-skill\ndescription: Project skill\n---\n\n# Proj\n",
+      "mode": 420
+    },
+    "home:proj/AGENTS.md": {
+      "text": "# Project\nSee @docs/guide.md and\n@other.md plus (@inline.md) and `@code.md`\n",
+      "mode": 420
+    },
+    "home:proj/sub": {
+      "dir": true
+    },
+    "home:proj/sub/AGENTS.md": {
+      "text": "# Sub agents\n",
+      "mode": 384
+    },
+    "home:proj/sub/CLAUDE.md": {
+      "text": "# Sub\n",
+      "mode": 420
+    },
+    "data:history": {
+      "dir": true
+    },
+    "data:history/{HIST:.agents/skills/alpha/SKILL.md|SKILL.md}.json": {
+      "text": "[{\"id\":\"id-3\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"content\":\"Third   content\"},{\"id\":\"id-2\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"content\":\"---\\nname: alpha\\ndescription: \\\"Revisión ünï  \\\\\\\"quoted\\\\\\\" \\\\\\\\ back 🚀\\\"\\n---\\n\\n# Alpha\\nReview the quality of tests and testing.\\n\\nSecond line\\n\"},{\"id\":\"id-1\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"content\":\"---\\nname: alpha\\ndescription: \\\"Revisión ünï  \\\\\\\"quoted\\\\\\\" \\\\\\\\ back 🚀\\\"\\n---\\n\\n# Alpha\\nReview the quality of tests and testing.\\n\"}]",
+      "mode": 384
+    },
+    "data:retired": {
+      "dir": true
+    },
+    "data:retired/id-4": {
+      "dir": true
+    },
+    "data:retired/id-4/SKILL.md": {
+      "text": "---\nname: beta\ndescription: \"Beta skill\"\n---\n\nBeta body\n",
+      "mode": 384
+    },
+    "data:state.json": {
+      "text": "{\n  \"projects\": [\n    {\n      \"id\": \"{ID:proj}\",\n      \"name\": \"proj\",\n      \"path\": \"{HOME}/proj\"\n    }\n  ],\n  \"metadata\": {\n    \"{ID:.agents/skills/alpha/SKILL.md}\": {\n      \"category\": \"Eng\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"favorite\": true\n    },\n    \"{ID:.agents/skills/plugin-copy/SKILL.md}\": {\n      \"copiedFrom\": {\n        \"name\": \"plugin-review\",\n        \"path\": \"{HOME}/.codex/plugins/cache/provider/pkg/1/skills/plugin-review/SKILL.md\",\n        \"source\": \"Codex plugin · cache\",\n        \"copiedAt\": \"2026-01-01T00:00:00.000Z\"\n      }\n    }\n  },\n  \"archives\": [\n    {\n      \"id\": \"id-4\",\n      \"skillId\": \"{ID:.codex/skills/beta/SKILL.md}\",\n      \"name\": \"beta\",\n      \"originalPath\": \"{HOME}/.codex/skills/beta\",\n      \"originalParent\": \"{HOME}/.codex/skills\",\n      \"retiredAt\": \"2026-01-01T00:00:00.000Z\",\n      \"locations\": [\n        \"{HOME}/.codex/skills/beta/SKILL.md\"\n      ],\n      \"directory\": \"{DATA}/retired/id-4\",\n      \"aliases\": []\n    }\n  ]\n}",
+      "mode": 384
+    }
+  }
+}

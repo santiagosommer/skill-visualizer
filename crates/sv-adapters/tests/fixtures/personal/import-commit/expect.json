@@ -1,0 +1,93 @@
+{
+  "scenario": "import-commit",
+  "phase": "commit",
+  "stepKinds": [
+    "move",
+    "move",
+    "manifest",
+    "link",
+    "link"
+  ],
+  "lock": true,
+  "committed": true,
+  "recovery": null,
+  "root": "{{HOME}}/dotfiles/work/agents",
+  "home": [
+    {
+      "path": "{{HOME}}/.claude",
+      "type": "dir",
+      "mode": 493
+    },
+    {
+      "path": "{{HOME}}/.claude/skills",
+      "type": "dir",
+      "mode": 493
+    },
+    {
+      "path": "{{HOME}}/.claude/skills/first-import",
+      "type": "link",
+      "mode": 493,
+      "target": "{{HOME}}/dotfiles/work/agents/skills/first-import"
+    },
+    {
+      "path": "{{HOME}}/.claude/skills/second-import",
+      "type": "link",
+      "mode": 493,
+      "target": "{{HOME}}/dotfiles/work/agents/skills/second-import"
+    },
+    {
+      "path": "{{HOME}}/dotfiles",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+      "type": "file",
+      "mode": 384,
+      "content": "{\n  \"version\": 1,\n  \"id\": \"53c14b84-8a7b-473c-beda-248d31c1d2a5\",\n  \"skills\": [\n    {\n      \"id\": \"f392e6cc960e08b87f30fd1a\",\n      \"path\": \"skills/first-import\",\n      \"selection\": {\n        \"mode\": \"explicit\",\n        \"clients\": [\n          \"claude\"\n        ]\n      }\n    },\n    {\n      \"id\": \"55051569dc55251f45eddbd3\",\n      \"path\": \"skills/second-import\",\n      \"selection\": {\n        \"mode\": \"explicit\",\n        \"clients\": [\n          \"claude\"\n        ]\n      }\n    }\n  ]\n}\n"
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/first-import",
+      "type": "dir",
+      "mode": 493
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/first-import/SKILL.md",
+      "type": "file",
+      "mode": 420,
+      "content": "---\nname: fixture\ndescription: Review changes.\n---\n\nRead the diff."
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/second-import",
+      "type": "dir",
+      "mode": 493
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/second-import/SKILL.md",
+      "type": "file",
+      "mode": 420,
+      "content": "---\nname: fixture\ndescription: Review changes.\n---\n\nRead the diff."
+    }
+  ],
+  "data": [
+    {
+      "path": "{{DATA}}/state.json",
+      "type": "file"
+    }
+  ]
+}

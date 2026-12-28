@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "id": "26a0b22a-cd07-45da-817a-816cef41b440",
+  "steps": [
+    {
+      "kind": "install",
+      "file": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install",
+      "parent": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+      },
+      "parents": {
+        "{{HOME}}/dotfiles/work/agents/skills": {
+          "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+        }
+      },
+      "stage": "{{HOME}}/dotfiles/work/agents/skills/.skill-visualizer-527e4086-46a5-4645-bb32-2392597f3ce0.tmp",
+      "staged": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install"
+      },
+      "outputVersion": {
+        "$folderVersion": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install"
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "directory",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    },
+    {
+      "kind": "manifest",
+      "file": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+      "before": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-3c663910-fb2c-4a18-b29c-4b4ffd9876bf.tmp"
+      },
+      "previous": "{\n  \"version\": 1,\n  \"id\": \"ec094421-4d32-403a-93b5-8fd1f7490451\",\n  \"skills\": [\n    {\n      \"id\": \"64416b68-6a8c-4b66-aef3-0e00bc02ff97\",\n      \"path\": \"skills/existing\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    }\n  ]\n}\n",
+      "value": {
+        "version": 1,
+        "id": "ec094421-4d32-403a-93b5-8fd1f7490451",
+        "skills": [
+          {
+            "id": "64416b68-6a8c-4b66-aef3-0e00bc02ff97",
+            "path": "skills/existing",
+            "selection": {
+              "mode": "all"
+            }
+          },
+          {
+            "id": "dcf2319d-25f9-4b98-b60d-55eb19f7ee5b",
+            "path": "skills/interrupted-install",
+            "selection": {
+              "mode": "all"
+            }
+          }
+        ]
+      },
+      "parent": {
+        "$entry": "{{HOME}}/dotfiles/work/agents"
+      },
+      "parents": {
+        "{{HOME}}/dotfiles/work/agents": {
+          "$entry": "{{HOME}}/dotfiles/work/agents"
+        }
+      },
+      "stage": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-f14ce2a4-b744-431b-bd49-ba823389a267.tmp",
+      "backup": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-3c663910-fb2c-4a18-b29c-4b4ffd9876bf.tmp",
+      "staged": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/.skill-library.json"
+      },
+      "backedUp": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-3c663910-fb2c-4a18-b29c-4b4ffd9876bf.tmp"
+      }
+    },
+    {
+      "kind": "link",
+      "file": "{{HOME}}/.claude/skills/interrupted-install",
+      "target": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install",
+      "client": "claude",
+      "skillId": "dcf2319d-25f9-4b98-b60d-55eb19f7ee5b",
+      "skillName": "interrupted-install",
+      "parent": {
+        "$entry": "{{HOME}}/.claude/skills"
+      },
+      "parents": {
+        "{{HOME}}/.claude/skills": {
+          "$entry": "{{HOME}}/.claude/skills"
+        }
+      },
+      "stage": "{{HOME}}/.claude/skills/.skill-visualizer-c9ffb155-c3ea-44fe-a5d3-6992dcb53339.tmp",
+      "staged": {
+        "$entry": "{{HOME}}/.claude/skills/interrupted-install"
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "file",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    }
+  ]
+}

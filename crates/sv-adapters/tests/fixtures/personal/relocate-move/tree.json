@@ -1,0 +1,83 @@
+[
+  {
+    "path": "{{HOME}}/.claude",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/.claude/skills",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/.claude/skills/crash-test",
+    "type": "link",
+    "mode": 493,
+    "target": "{{HOME}}/dotfiles/work/agents/skills/crash-test"
+  },
+  {
+    "path": "{{HOME}}/dotfiles",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"version\": 1,\n  \"id\": \"bac912a0-9c15-4efb-8911-5a48271d77a2\",\n  \"skills\": [\n    {\n      \"id\": \"d4c120b5-b38f-4cfe-a7c6-d687d328769f\",\n      \"path\": \"skills/crash-test\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    }\n  ]\n}\n"
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/moved",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/moved/skills",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/moved/skills/crash-test",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/moved/skills/crash-test/SKILL.md",
+    "type": "file",
+    "mode": 384,
+    "content": "---\nname: crash-test\ndescription: \"Review changes.\"\n---\n\nRead the complete diff.\n"
+  },
+  {
+    "path": "{{DATA}}/library-operation.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\"version\":1,\"id\":\"d9ddf571-eac0-4714-a73c-99ef49f05a58\",\"steps\":[{\"kind\":\"mkdir\",\"file\":\"{{HOME}}/moved\",\"parent\":{\"identity\":\"16777230:147250579:1796823307047499206\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823307105878154:1796823307105878154\"},\"parents\":{\"{{HOME}}\":{\"identity\":\"16777230:147250579:1796823307047499206\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823307105878154:1796823307105878154\"}},\"placed\":{\"identity\":\"16777230:147250654:1796823307206701823\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823307206701823:1796823307206738031\"}},{\"kind\":\"mkdir\",\"file\":\"{{HOME}}/moved/skills\",\"parents\":{\"{{HOME}}/moved\":{\"identity\":\"16777230:147250654:1796823307206701823\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823307206701823:1796823307206738031\"}},\"placed\":{\"identity\":\"16777230:147250657:1796823307208925701\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823307208925701:1796823307208957326\"}},{\"kind\":\"move\",\"from\":\"{{HOME}}/dotfiles/work/agents/skills/crash-test\",\"to\":\"{{HOME}}/moved/skills/crash-test\",\"source\":{\"identity\":\"16777230:147250610:1796823307083144418\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823307084364003:1796823307088378716\"},\"parents\":{\"{{HOME}}/moved/skills\":{\"identity\":\"16777230:147250657:1796823307208925701\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823307208925701:1796823307208957326\"},\"{{HOME}}/dotfiles/work/agents/skills\":{\"identity\":\"16777230:147250595:1796823307066446147\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823307088378757:1796823307088378757\"}},\"reservation\":{\"identity\":\"16777230:147250660:1796823307210981870\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823307210981870:1796823307211012787\"}}]}"
+  },
+  {
+    "path": "{{DATA}}/library-operation.lock",
+    "type": "file",
+    "mode": 384,
+    "content": "55187"
+  },
+  {
+    "path": "{{DATA}}/state.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"projects\": [],\n  \"metadata\": {},\n  \"archives\": [],\n  \"personalLibrary\": {\n    \"active\": {\n      \"id\": \"bac912a0-9c15-4efb-8911-5a48271d77a2\",\n      \"root\": \"{{HOME}}/dotfiles/work/agents\",\n      \"identity\": {\n        \"identity\": \"16777230:147250592:1796823307064530644\",\n        \"type\": \"directory\",\n        \"device\": \"16777230\",\n        \"stamp\": \"160:1796823307069577776:1796823307069577776\"\n      }\n    },\n    \"clients\": {\n      \"claude\": {\n        \"evidence\": {\n          \"documented\": {\n            \"documented\": true\n          }\n        }\n      }\n    },\n    \"libraries\": {\n      \"bac912a0-9c15-4efb-8911-5a48271d77a2\": {\n        \"root\": \"{{HOME}}/dotfiles/work/agents\",\n        \"links\": {\n          \"d4c120b5-b38f-4cfe-a7c6-d687d328769f\": {\n            \"claude\": {\n              \"name\": \"crash-test\",\n              \"link\": {\n                \"identity\": \"16777230:147250634:1796823307109659159\",\n                \"type\": \"link\",\n                \"target\": \"{{HOME}}/dotfiles/work/agents/skills/crash-test\",\n                \"device\": \"16777230\",\n                \"stamp\": \"118:1796823307109659159:1796823307109695076\"\n              },\n              \"parent\": {\n                \"identity\": \"16777230:147250631:1796823307107637282\",\n                \"type\": \"directory\",\n                \"device\": \"16777230\",\n                \"stamp\": \"64:1796823307107637282:1796823307107664740\"\n              }\n            }\n          }\n        },\n        \"ids\": [\n          \"d4c120b5-b38f-4cfe-a7c6-d687d328769f\"\n        ]\n      }\n    },\n    \"adoptedIds\": {}\n  },\n  \"libraryOperation\": \"52ca9610-7058-47bb-9614-916537025642\"\n}"
+  }
+]

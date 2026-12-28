@@ -1,0 +1,96 @@
+[
+  {
+    "path": "{{HOME}}/.claude",
+    "type": "dir",
+    "mode": 493
+  },
+  {
+    "path": "{{HOME}}/.claude/skills",
+    "type": "dir",
+    "mode": 493
+  },
+  {
+    "path": "{{HOME}}/.claude/skills/first-import",
+    "type": "link",
+    "mode": 493,
+    "target": "{{HOME}}/dotfiles/work/agents/skills/first-import"
+  },
+  {
+    "path": "{{HOME}}/.claude/skills/second-import",
+    "type": "link",
+    "mode": 493,
+    "target": "{{HOME}}/dotfiles/work/agents/skills/second-import"
+  },
+  {
+    "path": "{{HOME}}/dotfiles",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"version\": 1,\n  \"id\": \"53c14b84-8a7b-473c-beda-248d31c1d2a5\",\n  \"skills\": [\n    {\n      \"id\": \"f392e6cc960e08b87f30fd1a\",\n      \"path\": \"skills/first-import\",\n      \"selection\": {\n        \"mode\": \"explicit\",\n        \"clients\": [\n          \"claude\"\n        ]\n      }\n    },\n    {\n      \"id\": \"55051569dc55251f45eddbd3\",\n      \"path\": \"skills/second-import\",\n      \"selection\": {\n        \"mode\": \"explicit\",\n        \"clients\": [\n          \"claude\"\n        ]\n      }\n    }\n  ]\n}\n"
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-08c94558-0682-4f2c-b1b1-0337e2147e89.tmp",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"version\": 1,\n  \"id\": \"53c14b84-8a7b-473c-beda-248d31c1d2a5\",\n  \"skills\": []\n}\n"
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/first-import",
+    "type": "dir",
+    "mode": 493
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/first-import/SKILL.md",
+    "type": "file",
+    "mode": 420,
+    "content": "---\nname: fixture\ndescription: Review changes.\n---\n\nRead the diff."
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/second-import",
+    "type": "dir",
+    "mode": 493
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/second-import/SKILL.md",
+    "type": "file",
+    "mode": 420,
+    "content": "---\nname: fixture\ndescription: Review changes.\n---\n\nRead the diff."
+  },
+  {
+    "path": "{{DATA}}/library-operation.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\"version\":1,\"id\":\"6f16e233-6cb4-423f-b4c9-4ba3e079ac5c\",\"steps\":[{\"kind\":\"move\",\"from\":\"{{HOME}}/.claude/skills/first-import\",\"to\":\"{{HOME}}/dotfiles/work/agents/skills/first-import\",\"source\":{\"identity\":\"16777230:147252608:1796823308899996616\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308900269867:1796823308900269867\"},\"parent\":{\"identity\":\"16777230:147252596:1796823308874380584\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308874380584:1796823308874411876\"},\"reviewedSource\":{\"version\":\"258736ed0bbb5a6f4464451fed597891aadf80cba7f931a2119dabbcb24cc75f\",\"parent\":{\"identity\":\"16777230:147252607:1796823308899675408\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823308900693451:1796823308900693451\"}},\"parents\":{\"{{HOME}}/dotfiles/work/agents/skills\":{\"identity\":\"16777230:147252596:1796823308874380584\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308874380584:1796823308874411876\"},\"{{HOME}}/.claude/skills\":{\"identity\":\"16777230:147252607:1796823308899675408\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823308900693451:1796823308900693451\"}},\"reservation\":{\"identity\":\"16777230:147252632:1796823309161000028\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823309161000028:1796823309161046819\"}},{\"kind\":\"move\",\"from\":\"{{HOME}}/.claude/skills/second-import\",\"to\":\"{{HOME}}/dotfiles/work/agents/skills/second-import\",\"source\":{\"identity\":\"16777230:147252610:1796823308900687909\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308901023201:1796823308901023201\"},\"parent\":{\"identity\":\"16777230:147252596:1796823308874380584\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308874380584:1796823308874411876\"},\"reviewedSource\":{\"version\":\"9f9ebe59234ae796eb5e672a9f46c57e8cb336f9b880f1153696358620c64f1b\",\"parent\":{\"identity\":\"16777230:147252607:1796823308899675408\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823308900693451:1796823308900693451\"}},\"parents\":{\"{{HOME}}/dotfiles/work/agents/skills\":{\"identity\":\"16777230:147252596:1796823308874380584\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823309171903291:1796823309171903291\"},\"{{HOME}}/.claude/skills\":{\"identity\":\"16777230:147252607:1796823308899675408\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823309171903375:1796823309171903375\"}},\"reservation\":{\"identity\":\"16777230:147252638:1796823309200892536\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823309200892536:1796823309200983078\"}},{\"kind\":\"manifest\",\"file\":\"{{HOME}}/dotfiles/work/agents/.skill-library.json\",\"before\":{\"identity\":\"16777230:147252599:1796823308877228963\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"83:1796823308877575463:1796823308897486072\"},\"previous\":\"{\\n  \\\"version\\\": 1,\\n  \\\"id\\\": \\\"53c14b84-8a7b-473c-beda-248d31c1d2a5\\\",\\n  \\\"skills\\\": []\\n}\\n\",\"value\":{\"version\":1,\"id\":\"53c14b84-8a7b-473c-beda-248d31c1d2a5\",\"skills\":[{\"id\":\"f392e6cc960e08b87f30fd1a\",\"path\":\"skills/first-import\",\"selection\":{\"mode\":\"explicit\",\"clients\":[\"claude\"]}},{\"id\":\"55051569dc55251f45eddbd3\",\"path\":\"skills/second-import\",\"selection\":{\"mode\":\"explicit\",\"clients\":[\"claude\"]}}]},\"parent\":{\"identity\":\"16777230:147252593:1796823308872645582\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823308897485113:1796823308897485113\"},\"parents\":{\"{{HOME}}/dotfiles/work/agents\":{\"identity\":\"16777230:147252593:1796823308872645582\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823308897485113:1796823308897485113\"}},\"stage\":\"{{HOME}}/dotfiles/work/agents/.skill-visualizer-61ff0d4e-7c9d-4dd3-a066-da472ae7a2f4.tmp\",\"backup\":\"{{HOME}}/dotfiles/work/agents/.skill-visualizer-08c94558-0682-4f2c-b1b1-0337e2147e89.tmp\",\"staged\":{\"identity\":\"16777230:147252643:1796823309218551725\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"480:1796823309223204231:1796823309223204231\"},\"backedUp\":{\"identity\":\"16777230:147252599:1796823308877228963\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"83:1796823308877575463:1796823309225799234\"}},{\"kind\":\"link\",\"file\":\"{{HOME}}/.claude/skills/first-import\",\"target\":\"{{HOME}}/dotfiles/work/agents/skills/first-import\",\"client\":\"claude\",\"skillId\":\"f392e6cc960e08b87f30fd1a\",\"skillName\":\"first-import\",\"parent\":{\"identity\":\"16777230:147252607:1796823308899675408\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823308900693451:1796823308900693451\"},\"parents\":{\"{{HOME}}/.claude/skills\":{\"identity\":\"16777230:147252607:1796823308899675408\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823309205686042:1796823309205686042\"}},\"stage\":\"{{HOME}}/.claude/skills/.skill-visualizer-4109745f-6afa-4262-9903-25f17bae3976.tmp\",\"staged\":{\"identity\":\"16777230:147252653:1796823309249012180\",\"type\":\"link\",\"target\":\"{{HOME}}/dotfiles/work/agents/skills/first-import\",\"device\":\"16777230\",\"stamp\":\"120:1796823309249012180:1796823309249054263\"},\"reservation\":{\"identity\":\"16777230:147252655:1796823309256477523\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"0:1796823309256477523:1796823309256536856\"}},{\"kind\":\"link\",\"file\":\"{{HOME}}/.claude/skills/second-import\",\"target\":\"{{HOME}}/dotfiles/work/agents/skills/second-import\",\"client\":\"claude\",\"skillId\":\"55051569dc55251f45eddbd3\",\"skillName\":\"second-import\",\"parent\":{\"identity\":\"16777230:147252607:1796823308899675408\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823308900693451:1796823308900693451\"},\"parents\":{\"{{HOME}}/.claude/skills\":{\"identity\":\"16777230:147252607:1796823308899675408\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823309261623696:1796823309261623696\"}},\"stage\":\"{{HOME}}/.claude/skills/.skill-visualizer-2dfb7f36-9cd8-4482-a677-b2d644878f08.tmp\",\"staged\":{\"identity\":\"16777230:147252659:1796823309266573119\",\"type\":\"link\",\"target\":\"{{HOME}}/dotfiles/work/agents/skills/second-import\",\"device\":\"16777230\",\"stamp\":\"121:1796823309266573119:1796823309266629952\"},\"reservation\":{\"identity\":\"16777230:147252661:1796823309271657000\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"0:1796823309271657000:1796823309271699542\"}}]}"
+  },
+  {
+    "path": "{{DATA}}/library-operation.lock",
+    "type": "file",
+    "mode": 384,
+    "content": "55218"
+  },
+  {
+    "path": "{{DATA}}/state.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"projects\": [],\n  \"metadata\": {},\n  \"archives\": [],\n  \"personalLibrary\": {\n    \"active\": {\n      \"id\": \"53c14b84-8a7b-473c-beda-248d31c1d2a5\",\n      \"root\": \"{{HOME}}/dotfiles/work/agents\",\n      \"identity\": {\n        \"identity\": \"16777230:147252593:1796823308872645582\",\n        \"type\": \"directory\",\n        \"device\": \"16777230\",\n        \"stamp\": \"160:1796823308880123425:1796823308880123425\"\n      }\n    },\n    \"clients\": {\n      \"claude\": {\n        \"evidence\": {\n          \"documented\": {\n            \"documented\": true\n          }\n        }\n      }\n    },\n    \"libraries\": {\n      \"53c14b84-8a7b-473c-beda-248d31c1d2a5\": {\n        \"root\": \"{{HOME}}/dotfiles/work/agents\",\n        \"links\": {\n          \"f392e6cc960e08b87f30fd1a\": {\n            \"claude\": {\n              \"name\": \"first-import\",\n              \"link\": {\n                \"identity\": \"16777230:147252653:1796823309249012180\",\n                \"type\": \"link\",\n                \"target\": \"{{HOME}}/dotfiles/work/agents/skills/first-import\",\n                \"device\": \"16777230\",\n                \"stamp\": \"120:1796823309249012180:1796823309249054263\"\n              },\n              \"parent\": {\n                \"identity\": \"16777230:147252607:1796823308899675408\",\n                \"type\": \"directory\",\n                \"device\": \"16777230\",\n                \"stamp\": \"64:1796823309205686042:1796823309205686042\"\n              }\n            }\n          },\n          \"55051569dc55251f45eddbd3\": {\n            \"claude\": {\n              \"name\": \"second-import\",\n              \"link\": {\n                \"identity\": \"16777230:147252659:1796823309266573119\",\n                \"type\": \"link\",\n                \"target\": \"{{HOME}}/dotfiles/work/agents/skills/second-import\",\n                \"device\": \"16777230\",\n                \"stamp\": \"121:1796823309266573119:1796823309266629952\"\n              },\n              \"parent\": {\n                \"identity\": \"16777230:147252607:1796823308899675408\",\n                \"type\": \"directory\",\n                \"device\": \"16777230\",\n                \"stamp\": \"96:1796823309261623696:1796823309261623696\"\n              }\n            }\n          }\n        },\n        \"ids\": [\n          \"f392e6cc960e08b87f30fd1a\",\n          \"55051569dc55251f45eddbd3\"\n        ]\n      }\n    },\n    \"adoptedIds\": {\n      \"f392e6cc960e08b87f30fd1a\": true,\n      \"55051569dc55251f45eddbd3\": true\n    }\n  },\n  \"libraryOperation\": \"6f16e233-6cb4-423f-b4c9-4ba3e079ac5c\"\n}"
+  }
+]

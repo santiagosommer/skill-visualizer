@@ -1,0 +1,91 @@
+{
+  "scenario": "install-commit",
+  "phase": "commit",
+  "stepKinds": [
+    "install",
+    "manifest",
+    "link"
+  ],
+  "lock": true,
+  "committed": true,
+  "recovery": null,
+  "root": "{{HOME}}/dotfiles/work/agents",
+  "home": [
+    {
+      "path": "{{HOME}}/.claude",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/.claude/skills",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/.claude/skills/existing",
+      "type": "link",
+      "mode": 493,
+      "target": "{{HOME}}/dotfiles/work/agents/skills/existing"
+    },
+    {
+      "path": "{{HOME}}/.claude/skills/interrupted-install",
+      "type": "link",
+      "mode": 493,
+      "target": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install"
+    },
+    {
+      "path": "{{HOME}}/dotfiles",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+      "type": "file",
+      "mode": 384,
+      "content": "{\n  \"version\": 1,\n  \"id\": \"ec094421-4d32-403a-93b5-8fd1f7490451\",\n  \"skills\": [\n    {\n      \"id\": \"64416b68-6a8c-4b66-aef3-0e00bc02ff97\",\n      \"path\": \"skills/existing\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    },\n    {\n      \"id\": \"dcf2319d-25f9-4b98-b60d-55eb19f7ee5b\",\n      \"path\": \"skills/interrupted-install\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    }\n  ]\n}\n"
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/existing",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/existing/SKILL.md",
+      "type": "file",
+      "mode": 384,
+      "content": "---\nname: existing\ndescription: \"Review changes.\"\n---\n\nRead the complete diff.\n"
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install/SKILL.md",
+      "type": "file",
+      "mode": 384,
+      "content": "---\nname: interrupted-install\ndescription: \"Review\"\n---\n\nRead files\n"
+    }
+  ],
+  "data": [
+    {
+      "path": "{{DATA}}/state.json",
+      "type": "file"
+    }
+  ]
+}

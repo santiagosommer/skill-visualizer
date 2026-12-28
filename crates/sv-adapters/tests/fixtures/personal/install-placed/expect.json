@@ -1,0 +1,72 @@
+{
+  "scenario": "install-placed",
+  "phase": "install",
+  "stepKinds": [
+    "install"
+  ],
+  "lock": true,
+  "committed": false,
+  "recovery": null,
+  "root": "{{HOME}}/dotfiles/work/agents",
+  "home": [
+    {
+      "path": "{{HOME}}/.claude",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/.claude/skills",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/.claude/skills/existing",
+      "type": "link",
+      "mode": 493,
+      "target": "{{HOME}}/dotfiles/work/agents/skills/existing"
+    },
+    {
+      "path": "{{HOME}}/dotfiles",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+      "type": "file",
+      "mode": 384,
+      "content": "{\n  \"version\": 1,\n  \"id\": \"1f768f03-32e7-4eb4-9978-81ff050290b4\",\n  \"skills\": [\n    {\n      \"id\": \"ea20f3b4-c29a-448e-9e43-548d9db4eeca\",\n      \"path\": \"skills/existing\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    }\n  ]\n}\n"
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/existing",
+      "type": "dir",
+      "mode": 448
+    },
+    {
+      "path": "{{HOME}}/dotfiles/work/agents/skills/existing/SKILL.md",
+      "type": "file",
+      "mode": 384,
+      "content": "---\nname: existing\ndescription: \"Review changes.\"\n---\n\nRead the complete diff.\n"
+    }
+  ],
+  "data": [
+    {
+      "path": "{{DATA}}/state.json",
+      "type": "file"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+[
+  {
+    "path": "{{HOME}}/.claude",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/.claude/skills",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/.claude/skills/existing",
+    "type": "link",
+    "mode": 493,
+    "target": "{{HOME}}/dotfiles/work/agents/skills/existing"
+  },
+  {
+    "path": "{{HOME}}/dotfiles",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/.skill-library.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"version\": 1,\n  \"id\": \"1f768f03-32e7-4eb4-9978-81ff050290b4\",\n  \"skills\": [\n    {\n      \"id\": \"ea20f3b4-c29a-448e-9e43-548d9db4eeca\",\n      \"path\": \"skills/existing\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    }\n  ]\n}\n"
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/existing",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/existing/SKILL.md",
+    "type": "file",
+    "mode": 384,
+    "content": "---\nname: existing\ndescription: \"Review changes.\"\n---\n\nRead the complete diff.\n"
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install/SKILL.md",
+    "type": "file",
+    "mode": 384,
+    "content": "---\nname: interrupted-install\ndescription: \"Review\"\n---\n\nRead files\n"
+  },
+  {
+    "path": "{{DATA}}/library-operation.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\"version\":1,\"id\":\"a724cf50-e9d0-4931-a33b-70bf1b609c64\",\"steps\":[{\"kind\":\"install\",\"file\":\"{{HOME}}/dotfiles/work/agents/skills/interrupted-install\",\"parent\":{\"identity\":\"16777230:147252697:1796823309359745652\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823309393623820:1796823309393623820\"},\"parents\":{\"{{HOME}}/dotfiles/work/agents/skills\":{\"identity\":\"16777230:147252697:1796823309359745652\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823309393623820:1796823309393623820\"}},\"stage\":\"{{HOME}}/dotfiles/work/agents/skills/.skill-visualizer-dd771349-5622-41c6-baac-2aa59869f6fa.tmp\",\"staged\":{\"identity\":\"16777230:147252751:1796823309512923720\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823309512923720:1796823309512964345\"},\"outputVersion\":\"735c352094f0b09c207b70f5c5f713ee5fe8a77b4f4b165a23f99f5a00f70240\",\"reservation\":{\"identity\":\"16777230:147252755:1796823309516465141\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823309516465141:1796823309516510474\"}}]}"
+  },
+  {
+    "path": "{{DATA}}/library-operation.lock",
+    "type": "file",
+    "mode": 384,
+    "content": "55237"
+  },
+  {
+    "path": "{{DATA}}/state.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"projects\": [],\n  \"metadata\": {},\n  \"archives\": [],\n  \"personalLibrary\": {\n    \"active\": {\n      \"id\": \"1f768f03-32e7-4eb4-9978-81ff050290b4\",\n      \"root\": \"{{HOME}}/dotfiles/work/agents\",\n      \"identity\": {\n        \"identity\": \"16777230:147252694:1796823309357271108\",\n        \"type\": \"directory\",\n        \"device\": \"16777230\",\n        \"stamp\": \"160:1796823309364280116:1796823309364280116\"\n      }\n    },\n    \"clients\": {\n      \"claude\": {\n        \"evidence\": {\n          \"documented\": {\n            \"documented\": true\n          }\n        }\n      }\n    },\n    \"libraries\": {\n      \"1f768f03-32e7-4eb4-9978-81ff050290b4\": {\n        \"root\": \"{{HOME}}/dotfiles/work/agents\",\n        \"links\": {\n          \"ea20f3b4-c29a-448e-9e43-548d9db4eeca\": {\n            \"claude\": {\n              \"name\": \"existing\",\n              \"link\": {\n                \"identity\": \"16777230:147252737:1796823309404583709\",\n                \"type\": \"link\",\n                \"target\": \"{{HOME}}/dotfiles/work/agents/skills/existing\",\n                \"device\": \"16777230\",\n                \"stamp\": \"116:1796823309404583709:1796823309404620001\"\n              },\n              \"parent\": {\n                \"identity\": \"16777230:147252734:1796823309402855915\",\n                \"type\": \"directory\",\n                \"device\": \"16777230\",\n                \"stamp\": \"64:1796823309402855915:1796823309402886123\"\n              }\n            }\n          }\n        },\n        \"ids\": [\n          \"ea20f3b4-c29a-448e-9e43-548d9db4eeca\"\n        ]\n      }\n    },\n    \"adoptedIds\": {}\n  },\n  \"libraryOperation\": \"39a7146c-90c5-47e3-9e87-16c38da88f2b\"\n}"
+  }
+]

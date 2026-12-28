@@ -1,0 +1,15 @@
+[package]
+name = "sv-adapters"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+sv-domain = { path = "../sv-domain" }
+sv-app = { path = "../sv-app" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "0.10"
+libc = "0.2"
+getrandom = "0.2"
+regex = "1"
+icu_collator = "2"

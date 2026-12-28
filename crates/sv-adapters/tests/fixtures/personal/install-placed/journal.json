@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "a724cf50-e9d0-4931-a33b-70bf1b609c64",
+  "steps": [
+    {
+      "kind": "install",
+      "file": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install",
+      "parent": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+      },
+      "parents": {
+        "{{HOME}}/dotfiles/work/agents/skills": {
+          "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+        }
+      },
+      "stage": "{{HOME}}/dotfiles/work/agents/skills/.skill-visualizer-dd771349-5622-41c6-baac-2aa59869f6fa.tmp",
+      "staged": {
+        "$entry": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install"
+      },
+      "outputVersion": {
+        "$folderVersion": "{{HOME}}/dotfiles/work/agents/skills/interrupted-install"
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "directory",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    }
+  ]
+}

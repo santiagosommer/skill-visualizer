@@ -1,0 +1,58 @@
+{
+  "projects": [],
+  "metadata": {},
+  "archives": [],
+  "personalLibrary": {
+    "active": {
+      "id": "ec094421-4d32-403a-93b5-8fd1f7490451",
+      "root": "{{HOME}}/dotfiles/work/agents",
+      "identity": {
+        "$entry": "{{HOME}}/dotfiles/work/agents"
+      }
+    },
+    "clients": {
+      "claude": {
+        "evidence": {
+          "documented": {
+            "documented": true
+          }
+        }
+      }
+    },
+    "libraries": {
+      "ec094421-4d32-403a-93b5-8fd1f7490451": {
+        "root": "{{HOME}}/dotfiles/work/agents",
+        "links": {
+          "64416b68-6a8c-4b66-aef3-0e00bc02ff97": {
+            "claude": {
+              "name": "existing",
+              "link": {
+                "$entry": "{{HOME}}/.claude/skills/existing"
+              },
+              "parent": {
+                "$entry": "{{HOME}}/.claude/skills"
+              }
+            }
+          },
+          "dcf2319d-25f9-4b98-b60d-55eb19f7ee5b": {
+            "claude": {
+              "name": "interrupted-install",
+              "link": {
+                "$entry": "{{HOME}}/.claude/skills/interrupted-install"
+              },
+              "parent": {
+                "$entry": "{{HOME}}/.claude/skills"
+              }
+            }
+          }
+        },
+        "ids": [
+          "64416b68-6a8c-4b66-aef3-0e00bc02ff97",
+          "dcf2319d-25f9-4b98-b60d-55eb19f7ee5b"
+        ]
+      }
+    },
+    "adoptedIds": {}
+  },
+  "libraryOperation": "26a0b22a-cd07-45da-817a-816cef41b440"
+}

@@ -1,17 +1,12 @@
 {
   "name": "skill-visualizer",
-  "version": "1.0.0",
   "private": true,
-  "type": "module",
-  "engines": {
-    "node": ">=22"
-  },
   "scripts": {
-    "desktop:build": "node scripts/build-desktop.js",
-    "desktop": "npm run desktop:build && open \"dist/Skill Visualizer.app\"",
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "test": "node --test",
-    "demo": "node scripts/demo.js"
+    "start": "cargo xtask start",
+    "dev": "cargo xtask dev",
+    "demo": "cargo xtask demo",
+    "test": "cargo xtask test",
+    "desktop:build": "cargo xtask desktop-build",
+    "desktop": "cargo xtask desktop"
   }
 }

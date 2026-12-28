@@ -1,0 +1,23 @@
+[package]
+name = "skill-visualizer"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "skill-visualizer"
+path = "src/main.rs"
+
+[dependencies]
+sv-domain = { path = "../sv-domain" }
+sv-app = { path = "../sv-app" }
+sv-adapters = { path = "../sv-adapters" }
+serde_json = { version = "1", features = ["preserve_order"] }
+getrandom = "0.2"
+libc = "0.2"
+
+[build-dependencies]
+wasm-bindgen-cli-support = "=0.2.130"
+
+[features]
+browser-probe = []

@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "id": "4248fec7-0353-42e6-8629-e49379aac652",
+  "steps": [
+    {
+      "kind": "mkdir",
+      "file": "{{HOME}}/moved",
+      "parent": {
+        "$entry": "{{HOME}}"
+      },
+      "parents": {
+        "{{HOME}}": {
+          "$entry": "{{HOME}}"
+        }
+      },
+      "placed": {
+        "$entry": "{{HOME}}/moved"
+      }
+    },
+    {
+      "kind": "mkdir",
+      "file": "{{HOME}}/moved/skills",
+      "parents": {
+        "{{HOME}}/moved": {
+          "$entry": "{{HOME}}/moved"
+        }
+      },
+      "placed": {
+        "$entry": "{{HOME}}/moved/skills"
+      }
+    },
+    {
+      "kind": "move",
+      "from": "{{HOME}}/dotfiles/work/agents/skills/crash-test",
+      "to": "{{HOME}}/moved/skills/crash-test",
+      "source": {
+        "$entry": "{{HOME}}/moved/skills/crash-test"
+      },
+      "parents": {
+        "{{HOME}}/moved/skills": {
+          "$entry": "{{HOME}}/moved/skills"
+        },
+        "{{HOME}}/dotfiles/work/agents/skills": {
+          "$entry": "{{HOME}}/dotfiles/work/agents/skills"
+        }
+      },
+      "reservation": {
+        "identity": "0:0:0",
+        "type": "directory",
+        "device": "0",
+        "stamp": "0:0:0"
+      }
+    },
+    {
+      "kind": "manifest",
+      "file": "{{HOME}}/moved/.skill-library.json",
+      "before": null,
+      "previous": null,
+      "value": {
+        "version": 1,
+        "id": "d34f6730-7cbb-4c5d-89f9-005eeb29f39a",
+        "skills": [
+          {
+            "id": "7b623750-b4ee-4890-beac-29ccf03d4f86",
+            "path": "skills/crash-test",
+            "selection": {
+              "mode": "all"
+            }
+          }
+        ]
+      },
+      "parents": {
+        "{{HOME}}/moved": {
+          "$entry": "{{HOME}}/moved"
+        }
+      },
+      "stage": "{{HOME}}/moved/.skill-visualizer-c60680c0-6820-4297-8731-89cf1c74694e.tmp",
+      "staged": {
+        "$entry": "{{HOME}}/moved/.skill-library.json"
+      }
+    }
+  ]
+}

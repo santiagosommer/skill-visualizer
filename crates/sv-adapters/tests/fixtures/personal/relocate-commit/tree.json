@@ -1,0 +1,101 @@
+[
+  {
+    "path": "{{HOME}}/.claude",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/.claude/skills",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/.claude/skills/.skill-visualizer-b9a5ed90-5526-4c30-a49c-9c7abb05f7f9.tmp",
+    "type": "link",
+    "mode": 493,
+    "target": "{{HOME}}/dotfiles/work/agents/skills/crash-test"
+  },
+  {
+    "path": "{{HOME}}/.claude/skills/crash-test",
+    "type": "link",
+    "mode": 493,
+    "target": "{{HOME}}/moved/skills/crash-test"
+  },
+  {
+    "path": "{{HOME}}/dotfiles",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/.skill-visualizer-a091e172-ddae-4ed6-832f-d96e79dedeb1.tmp",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"version\": 1,\n  \"id\": \"b8f8e670-52ae-4c44-8cf6-a32c34be2545\",\n  \"skills\": [\n    {\n      \"id\": \"e71d2409-95dc-4bb2-a6cb-86a92a212ac1\",\n      \"path\": \"skills/crash-test\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    }\n  ]\n}\n"
+  },
+  {
+    "path": "{{HOME}}/dotfiles/work/agents/skills",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/moved",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/moved/.skill-library.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"version\": 1,\n  \"id\": \"b8f8e670-52ae-4c44-8cf6-a32c34be2545\",\n  \"skills\": [\n    {\n      \"id\": \"e71d2409-95dc-4bb2-a6cb-86a92a212ac1\",\n      \"path\": \"skills/crash-test\",\n      \"selection\": {\n        \"mode\": \"all\"\n      }\n    }\n  ]\n}\n"
+  },
+  {
+    "path": "{{HOME}}/moved/.skill-visualizer-684a8618-ed80-4bf0-9f5c-a11b75b81a22.tmp",
+    "type": "file",
+    "mode": 384,
+    "hardlink": "{{HOME}}/moved/.skill-library.json"
+  },
+  {
+    "path": "{{HOME}}/moved/skills",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/moved/skills/crash-test",
+    "type": "dir",
+    "mode": 448
+  },
+  {
+    "path": "{{HOME}}/moved/skills/crash-test/SKILL.md",
+    "type": "file",
+    "mode": 384,
+    "content": "---\nname: crash-test\ndescription: \"Review changes.\"\n---\n\nRead the complete diff.\n"
+  },
+  {
+    "path": "{{DATA}}/library-operation.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\"version\":1,\"id\":\"2cae89d0-f5af-4f44-85e1-8208cc7a57e9\",\"steps\":[{\"kind\":\"mkdir\",\"file\":\"{{HOME}}/moved\",\"parent\":{\"identity\":\"16777230:147250901:1796823307784079340\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823307970767866:1796823307970767866\"},\"parents\":{\"{{HOME}}\":{\"identity\":\"16777230:147250901:1796823307784079340\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823307970767866:1796823307970767866\"}},\"placed\":{\"identity\":\"16777230:147252346:1796823308214244964\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308214244964:1796823308214288339\"}},{\"kind\":\"mkdir\",\"file\":\"{{HOME}}/moved/skills\",\"parents\":{\"{{HOME}}/moved\":{\"identity\":\"16777230:147252346:1796823308214244964\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308214244964:1796823308214288339\"}},\"placed\":{\"identity\":\"16777230:147252349:1796823308216418550\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308216418550:1796823308216456175\"}},{\"kind\":\"move\",\"from\":\"{{HOME}}/dotfiles/work/agents/skills/crash-test\",\"to\":\"{{HOME}}/moved/skills/crash-test\",\"source\":{\"identity\":\"16777230:147252286:1796823307899424943\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823307902518822:1796823307911180875\"},\"parents\":{\"{{HOME}}/moved/skills\":{\"identity\":\"16777230:147252349:1796823308216418550\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308216418550:1796823308216456175\"},\"{{HOME}}/dotfiles/work/agents/skills\":{\"identity\":\"16777230:147250941:1796823307796540897\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823307911180916:1796823307911180916\"}},\"reservation\":{\"identity\":\"16777230:147252352:1796823308221382223\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"64:1796823308221382223:1796823308221421223\"}},{\"kind\":\"manifest\",\"file\":\"{{HOME}}/moved/.skill-library.json\",\"before\":null,\"previous\":null,\"value\":{\"version\":1,\"id\":\"b8f8e670-52ae-4c44-8cf6-a32c34be2545\",\"skills\":[{\"id\":\"e71d2409-95dc-4bb2-a6cb-86a92a212ac1\",\"path\":\"skills/crash-test\",\"selection\":{\"mode\":\"all\"}}]},\"parents\":{\"{{HOME}}/moved\":{\"identity\":\"16777230:147252346:1796823308214244964\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308216424633:1796823308216424633\"}},\"stage\":\"{{HOME}}/moved/.skill-visualizer-684a8618-ed80-4bf0-9f5c-a11b75b81a22.tmp\",\"staged\":{\"identity\":\"16777230:147252356:1796823308226859188\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"236:1796823308227053980:1796823308227053980\"}},{\"kind\":\"unlink\",\"file\":\"{{HOME}}/dotfiles/work/agents/.skill-library.json\",\"before\":{\"identity\":\"16777230:147252294:1796823307925384018\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"236:1796823307925725810:1796823307930535733\"},\"parent\":{\"identity\":\"16777230:147250914:1796823307793813977\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823307939224327:1796823307939224327\"},\"previous\":\"{\\n  \\\"version\\\": 1,\\n  \\\"id\\\": \\\"b8f8e670-52ae-4c44-8cf6-a32c34be2545\\\",\\n  \\\"skills\\\": [\\n    {\\n      \\\"id\\\": \\\"e71d2409-95dc-4bb2-a6cb-86a92a212ac1\\\",\\n      \\\"path\\\": \\\"skills/crash-test\\\",\\n      \\\"selection\\\": {\\n        \\\"mode\\\": \\\"all\\\"\\n      }\\n    }\\n  ]\\n}\\n\",\"parents\":{\"{{HOME}}/dotfiles/work/agents\":{\"identity\":\"16777230:147250914:1796823307793813977\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"128:1796823307939224327:1796823307939224327\"}},\"stage\":\"{{HOME}}/dotfiles/work/agents/.skill-visualizer-a091e172-ddae-4ed6-832f-d96e79dedeb1.tmp\",\"stageReservation\":{\"identity\":\"16777230:147252362:1796823308231802819\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"0:1796823308231802819:1796823308231848445\"},\"staged\":{\"identity\":\"16777230:147252294:1796823307925384018\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"236:1796823307925725810:1796823307930535733\"}},{\"kind\":\"unlink\",\"file\":\"{{HOME}}/.claude/skills/crash-test\",\"before\":{\"identity\":\"16777230:147252314:1796823307991602476\",\"type\":\"link\",\"target\":\"{{HOME}}/dotfiles/work/agents/skills/crash-test\",\"device\":\"16777230\",\"stamp\":\"118:1796823307991602476:1796823308006658620\"},\"parent\":{\"identity\":\"16777230:147252309:1796823307977173833\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308006658620:1796823308006658620\"},\"parents\":{\"{{HOME}}/.claude/skills\":{\"identity\":\"16777230:147252309:1796823307977173833\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308006658620:1796823308006658620\"}},\"stage\":\"{{HOME}}/.claude/skills/.skill-visualizer-b9a5ed90-5526-4c30-a49c-9c7abb05f7f9.tmp\",\"stageReservation\":{\"identity\":\"16777230:147252366:1796823308238645495\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"0:1796823308238645495:1796823308238678203\"},\"staged\":{\"identity\":\"16777230:147252314:1796823307991602476\",\"type\":\"link\",\"target\":\"{{HOME}}/dotfiles/work/agents/skills/crash-test\",\"device\":\"16777230\",\"stamp\":\"118:1796823307991602476:1796823308006658620\"}},{\"kind\":\"link\",\"file\":\"{{HOME}}/.claude/skills/crash-test\",\"target\":\"{{HOME}}/moved/skills/crash-test\",\"client\":\"claude\",\"skillId\":\"e71d2409-95dc-4bb2-a6cb-86a92a212ac1\",\"skillName\":\"crash-test\",\"parent\":{\"identity\":\"16777230:147252309:1796823307977173833\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308006658620:1796823308006658620\"},\"parents\":{\"{{HOME}}/.claude/skills\":{\"identity\":\"16777230:147252309:1796823307977173833\",\"type\":\"directory\",\"device\":\"16777230\",\"stamp\":\"96:1796823308240183663:1796823308240183663\"}},\"stage\":\"{{HOME}}/.claude/skills/.skill-visualizer-79729bc7-6a44-4186-8fc6-c8e86598a976.tmp\",\"staged\":{\"identity\":\"16777230:147252370:1796823308242214624\",\"type\":\"link\",\"target\":\"{{HOME}}/moved/skills/crash-test\",\"device\":\"16777230\",\"stamp\":\"103:1796823308242214624:1796823308242246666\"},\"reservation\":{\"identity\":\"16777230:147252372:1796823308243450501\",\"type\":\"file\",\"device\":\"16777230\",\"stamp\":\"0:1796823308243450501:1796823308243504667\"}}]}"
+  },
+  {
+    "path": "{{DATA}}/library-operation.lock",
+    "type": "file",
+    "mode": 384,
+    "content": "55197"
+  },
+  {
+    "path": "{{DATA}}/state.json",
+    "type": "file",
+    "mode": 384,
+    "content": "{\n  \"projects\": [],\n  \"metadata\": {},\n  \"archives\": [],\n  \"personalLibrary\": {\n    \"active\": {\n      \"id\": \"b8f8e670-52ae-4c44-8cf6-a32c34be2545\",\n      \"root\": \"{{HOME}}/moved\",\n      \"identity\": {\n        \"identity\": \"16777230:147252346:1796823308214244964\",\n        \"type\": \"directory\",\n        \"device\": \"16777230\",\n        \"stamp\": \"160:1796823308229137483:1796823308229137483\"\n      }\n    },\n    \"clients\": {\n      \"claude\": {\n        \"evidence\": {\n          \"documented\": {\n            \"documented\": true\n          }\n        }\n      }\n    },\n    \"libraries\": {\n      \"b8f8e670-52ae-4c44-8cf6-a32c34be2545\": {\n        \"root\": \"{{HOME}}/moved\",\n        \"links\": {\n          \"e71d2409-95dc-4bb2-a6cb-86a92a212ac1\": {\n            \"claude\": {\n              \"name\": \"crash-test\",\n              \"link\": {\n                \"identity\": \"16777230:147252370:1796823308242214624\",\n                \"type\": \"link\",\n                \"target\": \"{{HOME}}/moved/skills/crash-test\",\n                \"device\": \"16777230\",\n                \"stamp\": \"103:1796823308242214624:1796823308242246666\"\n              },\n              \"parent\": {\n                \"identity\": \"16777230:147252309:1796823307977173833\",\n                \"type\": \"directory\",\n                \"device\": \"16777230\",\n                \"stamp\": \"96:1796823308240183663:1796823308240183663\"\n              }\n            }\n          }\n        },\n        \"ids\": [\n          \"e71d2409-95dc-4bb2-a6cb-86a92a212ac1\"\n        ]\n      }\n    },\n    \"adoptedIds\": {}\n  },\n  \"libraryOperation\": \"2cae89d0-f5af-4f44-85e1-8208cc7a57e9\"\n}"
+  }
+]

@@ -2,7 +2,7 @@
 
 The API is internal to this local app. It returns JSON. IDs and versions are opaque. The app never executes file content.
 
-GET `/api/session` returns `{token}`. Demo instances also return `demo: true`. POST requests require `Content-Type: application/json` and the token in `x-session-token`. The server rejects unexpected hosts, foreign origins and cross-site requests.
+GET `/api/session` returns `{token}`. Demo instances also return `demo: true`. POST requests require `Content-Type: application/json` and the token in `x-session-token`. The server rejects unexpected hosts, foreign origins and cross-site requests. Static responses use a same-origin Content Security Policy. Its `script-src` adds only `'wasm-unsafe-eval'`, which the WebAssembly interface needs to start.
 
 ## Reads
 
@@ -85,12 +85,14 @@ The library groups locations by realpath. Managed sources remain read-only throu
 
 The browser must review a draft before saving. The server enforces source permissions, file boundaries and version checks independently of the browser.
 
-## JavaScript entry points
+## Rust entry points
 
-`await createStore({homeDir, dataDir})` from `lib/store.js` composes local adapters and returns the library operations. Existing consumers can continue to use this entry point. `await createLibrary({discovery, workspace, localData, newId, now})` from `lib/application/library.js` accepts injected ports for isolated application tests.
+`sv_adapters::store::create_store(StoreOptions { home_dir, data_dir, transaction_checkpoint })` composes the local adapters and returns `Arc<sv_app::library::Library>`. `transaction_checkpoint` is an optional callback that tests use to stop a personal library transaction at a named step. `sv_app::library::Library::new(LibraryPorts { discovery, workspace, local_data, personal_library, new_id, now })` accepts injected ports for isolated application tests. `personal_library` is the optional configured-library filesystem port.
 
-The returned operations are `overview()`, `detail(id)`, `readFile(id, file)`, `history(id, file)`, `saveFile(payload)`, `metadata(payload)`, `createSkill(payload)`, `copySkill(payload)`, `retireSkill(payload)`, `restoreSkill(payload)`, `restoreFile(payload)`, `addProject(payload)` and `createInstruction(payload)`.
+The Node entry points `createStore` from `lib/store.js`, `createLibrary` from `lib/application/library.js` and `createApp` from `server.js` were removed in the Rust cutover. Use the Rust entry points above in their place.
 
-The composed store also exposes `librarySettings()`, `reviewLibrary(payload)`, and `applyLibrary(payload)`. The application receives the optional configured-library filesystem port through `personalLibrary`.
+`Library` implements the `sv_app::api::LibraryApi` trait. Its operations are `overview()`, `catalog(revision)`, `refresh_catalog(payload)`, `detail(id)`, `read_file(id, file)`, `history(id, file)`, `plugin_files(id)`, `read_plugin_file(id, file)`, `save_file(payload)`, `restore_file(payload)`, `metadata(payload)`, `create_skill(payload)`, `copy_skill(payload)`, `retire_skill(payload)`, `restore_skill(payload)`, `add_project(payload)` and `create_instruction(payload)`. Each returns `Result<serde_json::Value, sv_domain::Fail>` with the JSON shapes in this document.
 
-`await createApp({homeDir?, dataDir?, store?})` from `server.js` returns an unbound Node HTTP server. Tests can inject a library through `store`. The command-line entry point binds only to `127.0.0.1`.
+The configured-library operations are `library_settings()`, `browse_library_folders(payload)`, `review_library(payload)` and `apply_library(payload)`.
+
+`skill_visualizer::create_app(AppOptions { home_dir, data_dir, store, demo })` returns an unbound `App`. Tests can inject a library through `store`. `App::serve(listener)` takes a caller-supplied `std::net::TcpListener`, which must be bound to a loopback address, and returns a `ServerHandle`. `ServerHandle::local_addr()` reports the bound address and `ServerHandle::shutdown()` stops the server. The `skill-visualizer` binary binds only to `127.0.0.1`.
